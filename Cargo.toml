@@ -1,0 +1,42 @@
+[package]
+name = "loudroom"
+description = "Reactive voice overlay for OBS"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/chaska-dev/loudroom"
+rust-version = "1.96"
+publish = false
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "ws"] }
+image = { version = "0.25", default-features = false, features = ["png", "gif", "webp"] }
+keyring = { version = "3", default-features = false, features = ["windows-native"] }
+reqwest = { version = "0.12", default-features = false, features = ["native-tls"] }
+rfd = { version = "0.18", default-features = false }
+semver = "1.0.28"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11.3"
+slint = { version = "1.19", default-features = false, features = ["compat-1-2", "std", "backend-winit", "renderer-software", "accessibility", "system-tray", "unstable-winit-030"] }
+sys-locale = "0.3"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "process", "sync", "time", "signal", "fs"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+winreg = "0.56"
+wry = { version = "0.58", default-features = false }
+
+# Without optimizations, decoding and drawing images makes the panel feel stuck.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+strip = true
+
+[build-dependencies]
+slint-build = "1.19"
+winresource = "0.1.34"

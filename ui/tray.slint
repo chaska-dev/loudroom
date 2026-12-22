@@ -1,0 +1,20 @@
+export component Tray inherits SystemTrayIcon {
+    callback open-panel();
+    callback quit();
+
+    icon: @image-url("brand/tray.png");
+    tooltip: "Loudroom";
+    clicked => { root.open-panel(); }
+
+    Menu {
+        MenuItem {
+            title: @tr("Abrir panel");
+            activated => { root.open-panel(); }
+        }
+        MenuSeparator { }
+        MenuItem {
+            title: @tr("Salir");
+            activated => { root.quit(); }
+        }
+    }
+}

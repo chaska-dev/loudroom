@@ -1,0 +1,243 @@
+// Gallery and editor shared by sets, scenes and looks.
+import { ScrollView, TextEdit } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Icons } from "icons.slint";
+import { DesignItem } from "person.slint";
+import { ActionButton, Choice, Label, TextField } from "widgets.slint";
+import { Drawer } from "drawer.slint";
+
+component DesignCard {
+    in property <DesignItem> design;
+    in property <bool> active;
+    in property <image> icon;
+    in property <ImageFit> picture-fit;
+    callback use();
+    callback edit();
+
+    VerticalLayout {
+        spacing: 8px;
+        Choice {
+            vertical-stretch: 1;
+            label: root.design.name;
+            fill: Theme.picture-fill;
+            selected: root.active;
+            clicked => { root.use(); }
+            if root.design.has-thumbnail: Image {
+                x: 2px;
+                y: 2px;
+                width: parent.width - 4px;
+                height: parent.height - 4px;
+                source: root.design.thumbnail;
+                image-fit: root.picture-fit;
+            }
+            if !root.design.has-thumbnail: Image {
+                width: 40px;
+                height: 40px;
+                source: root.icon;
+                colorize: Theme.outline;
+            }
+            if root.active: Rectangle {
+                x: 8px;
+                y: 8px;
+                width: 62px;
+                height: 22px;
+                border-radius: 3px;
+                background: Theme.accent;
+                Text {
+                    text: @tr("En uso");
+                    color: Theme.on-accent;
+                    font-size: 12px;
+                    font-weight: 700;
+                }
+            }
+        }
+        HorizontalLayout {
+            height: 34px;
+            spacing: 8px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Text {
+                    text: root.design.name;
+                    color: Theme.text;
+                    font-weight: 600;
+                    overflow: elide;
+                }
+                Text {
+                    text: root.design.description;
+                    color: Theme.muted;
+                    font-size: 12px;
+                    overflow: elide;
+                }
+            }
+            if root.design.id != "": ActionButton {
+                text: @tr("Ver el código de {}", root.design.name);
+                icon: Icons.code;
+                compact: true;
+                clicked => { root.edit(); }
+            }
+        }
+    }
+}
+
+// The designs in a strip, so the stage above shows each one as soon as it is picked.
+export component GalleryDrawer inherits Drawer {
+    in property <[DesignItem]> designs;
+    in property <string> active;
+    in property <string> intro;
+    in property <image> icon;
+    in property <ImageFit> picture-fit;
+    in property <length> card-width;
+    callback use(string);
+    callback edit(string);
+    callback create();
+    callback import();
+    callback copy-guide();
+
+    property <bool> copied;
+
+    Timer {
+        interval: 2500ms;
+        running: root.copied;
+        triggered => { root.copied = false; }
+    }
+
+    HorizontalLayout {
+        padding-left: 20px;
+        padding-top: 16px;
+        padding-right: 20px;
+        spacing: 20px;
+
+        scroll := ScrollView {
+            property <length> step: root.card-width + 16px;
+            horizontal-stretch: 1;
+            content-width: max(self.visible-width, root.designs.length * self.step - 16px);
+            content-height: self.visible-height;
+
+            // The wheel only moves vertically, and here there is nothing to see that way.
+            TouchArea {
+                width: scroll.content-width;
+                height: scroll.content-height;
+                scroll-event(event) => {
+                    scroll.content-x = clamp(scroll.content-x + event.delta-y + event.delta-x, scroll.visible-width - scroll.content-width, 0px);
+                    return accept;
+                }
+                for design[index] in root.designs: DesignCard {
+                    x: index * scroll.step;
+                    y: 0;
+                    width: root.card-width;
+                    height: parent.height - 14px;
+                    picture-fit: root.picture-fit;
+                    design: design;
+                    icon: design.id == "" ? root.icon : Icons.code;
+                    active: design.id == root.active;
+                    use => { root.use(design.id); }
+                    edit => { root.edit(design.id); }
+                }
+            }
+        }
+
+        VerticalLayout {
+            width: 196px;
+            padding-bottom: 14px;
+            spacing: 8px;
+            alignment: start;
+            ActionButton {
+                text: @tr("Crear");
+                icon: Icons.add;
+                primary: true;
+                clicked => { root.create(); }
+            }
+            ActionButton {
+                text: @tr("Importar");
+                icon: Icons.import;
+                clicked => { root.import(); }
+            }
+            ActionButton {
+                text: root.copied ? @tr("Guía copiada") : @tr("Copiar guía para IA");
+                icon: root.copied ? Icons.check : Icons.copy;
+                clicked => {
+                    root.copy-guide();
+                    root.copied = true;
+                }
+            }
+            Label {
+                text: root.intro;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+export component EditorPage inherits VerticalLayout {
+    in property <string> help;
+    in property <bool> can-delete;
+    in property <bool> too-large;
+    in-out property <bool> dirty;
+    in-out property <string> name;
+    in-out property <string> code;
+    callback back();
+    callback save();
+    callback delete();
+
+    property <bool> confirming;
+
+    spacing: Theme.gap;
+
+    HorizontalLayout {
+        spacing: 8px;
+        vertical-stretch: 0;
+        ActionButton {
+            text: @tr("Volver");
+            icon: Icons.back;
+            clicked => { root.back(); }
+        }
+        TextField {
+            horizontal-stretch: 1;
+            placeholder-text: @tr("Nombre");
+            text <=> root.name;
+            edited => { root.dirty = true; }
+        }
+        if root.can-delete: ActionButton {
+            text: root.confirming ? @tr("¿Eliminar? No se puede deshacer") : @tr("Eliminar");
+            icon: Icons.trash;
+            clicked => {
+                if (root.confirming) {
+                    root.delete();
+                } else {
+                    root.confirming = true;
+                }
+            }
+        }
+        ActionButton {
+            text: root.dirty ? @tr("Guardar y usar") : @tr("Guardado");
+            icon: Icons.check;
+            primary: true;
+            enabled: root.dirty && !root.too-large && root.code != "";
+            clicked => { root.save(); }
+        }
+    }
+
+    Timer {
+        interval: 4s;
+        running: root.confirming;
+        triggered => { root.confirming = false; }
+    }
+
+    Text {
+        text: root.too-large
+            ? @tr("Este diseño es muy grande para editarlo aquí. Edita el archivo original y vuelve a importarlo.")
+            : root.help;
+        color: Theme.muted;
+        wrap: word-wrap;
+        vertical-stretch: 0;
+    }
+    TextEdit {
+        vertical-stretch: 1;
+        wrap: no-wrap;
+        font-family: Theme.code-family;
+        enabled: !root.too-large;
+        text <=> root.code;
+        edited => { root.dirty = true; }
+    }
+}

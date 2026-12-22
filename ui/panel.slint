@@ -1,0 +1,716 @@
+import { Palette } from "std-widgets.slint";
+import { Theme, ThemeKind } from "theme.slint";
+import { Icons } from "icons.slint";
+import { DesignItem, Flag, PersonItem, RowItem } from "person.slint";
+import { ActionButton, Toggle } from "widgets.slint";
+import { LiveArea, SceneCanvas } from "canvas.slint";
+import { Drawer, DrawerMessage } from "drawer.slint";
+import { PeopleDrawer } from "people.slint";
+import { PlacementDrawer } from "placement.slint";
+import { EditorPage, GalleryDrawer } from "designs.slint";
+import { BadgeItem, BadgeKind, BadgesDrawer } from "badges.slint";
+import { SettingsPage, UpdateAction, UpdateItem } from "settings.slint";
+import { WindowButtons } from "window-buttons.slint";
+
+export { BadgeItem, BadgeKind, DesignItem, Flag, LiveArea, PersonItem, RowItem, ThemeKind, UpdateAction, UpdateItem }
+
+export enum Page { people, placement, scenes, looks, sets, badges, settings }
+
+export enum StatusKind { waiting, needs-action, connected, failed }
+
+component DockItem {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> active;
+    // The set in use decides this. The page still opens, to say so.
+    in property <bool> locked;
+    callback clicked();
+
+    height: 42px;
+    opacity: root.locked && !root.active ? 0.45 : 1;
+    accessible-role: tab;
+    accessible-label: root.label;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.active;
+    accessible-action-default => { root.clicked(); }
+
+    Rectangle {
+        border-radius: 8px;
+        border-width: focus.has-focus ? 2px : 0px;
+        border-color: Theme.accent-line;
+        background: root.active ? Theme.raised : transparent;
+        animate background { duration: 120ms; }
+    }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    HorizontalLayout {
+        padding-left: 13px;
+        padding-right: 14px;
+        spacing: 8px;
+        Image {
+            width: 20px;
+            source: root.icon;
+            image-fit: contain;
+            colorize: root.active ? Theme.accent-line : touch.has-hover ? Theme.text : Theme.muted;
+        }
+        Text {
+            text: root.label;
+            color: root.active || touch.has-hover ? Theme.text : Theme.muted;
+            font-weight: root.active ? 600 : 400;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// One end of the path from Discord to OBS. Leads to its settings.
+component ChainItem {
+    in property <string> text;
+    in property <color> dot: transparent;
+    callback clicked();
+
+    height: 32px;
+    horizontal-stretch: 0;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+
+    Rectangle {
+        border-radius: Theme.radius;
+        border-width: focus.has-focus ? 2px : 0px;
+        border-color: Theme.accent-line;
+        background: touch.has-hover ? Theme.raised : transparent;
+    }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 8px;
+        if root.dot.alpha > 0: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 8px;
+                height: 8px;
+                border-radius: 4px;
+                background: root.dot;
+            }
+        }
+        Text {
+            text: root.text;
+            color: touch.has-hover ? Theme.text : Theme.muted;
+            vertical-alignment: center;
+            max-width: 380px;
+            overflow: elide;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component Panel inherits Window {
+    in property <[PersonItem]> people;
+    in property <PersonItem> current;
+    in property <bool> has-current;
+    // The people page lists the ones who are not in the channel.
+    in-out property <bool> saved-list;
+    in property <string> status-text;
+    in property <StatusKind> status-kind;
+    in property <string> notice;
+    in property <bool> free-layout;
+    in property <RowItem> row-settings;
+    in property <int> scene-width: 1920;
+    in property <int> scene-height: 1080;
+    in property <int> frame-rate: 30;
+    in property <string> client-id;
+    in property <string> overlay-url;
+    in property <bool> autostart;
+    in property <int> language: -1;
+    in property <UpdateItem> app-update;
+    in-out property <Page> page;
+    // Closing the drawer leaves more room for the stage.
+    property <bool> drawer-open: true;
+    // Shows the real overlay. It is a window of its own, so nothing here can cover it.
+    in-out property <bool> live;
+    // Sample people, only in the preview.
+    in property <bool> has-samples;
+    out property <LiveArea> live-area;
+    out property <color> screen-color: Theme.screen;
+    out property <bool> live-visible: root.live && !root.editor-open && root.page != Page.settings;
+    // Person with a frame around them.
+    out property <string> live-selected: root.has-current && (root.page == Page.people || root.free-layout) ? root.current.id : "";
+    property <bool> update-notice: root.app-update.available && !root.update-seen && root.notice == "" && root.page != Page.settings;
+    property <bool> set-active: root.active-set.id != "";
+    out property <bool> placed-by-scene: root.stage-design.places-people;
+    // A set takes the place of the scene and of the common look.
+    property <DesignItem> stage-design: root.active-set.id != "" ? root.active-set : root.active-scene;
+    // The release announced by the notice that was closed.
+    property <bool> update-seen;
+    property <color> status-color: root.status-kind == StatusKind.connected ? Theme.success : root.status-kind == StatusKind.failed ? Theme.danger : Theme.warning;
+    in-out property <ThemeKind> theme <=> Theme.kind;
+    // Windows draws the outer line of the window.
+    out property <color> frame-color: Theme.outline;
+    // False until that line has the color of `theme`.
+    in-out property <bool> frame-ready;
+
+    in property <[DesignItem]> sets;
+    in property <[DesignItem]> scenes;
+    in property <[DesignItem]> looks;
+    in property <DesignItem> active-set;
+    in property <DesignItem> active-scene;
+    in property <DesignItem> active-look;
+    in property <BadgeItem> muted-badge;
+    in property <BadgeItem> deafened-badge;
+    in property <int> badge-corner;
+    in property <int> badge-size;
+    in property <image> sample-person;
+    // The editor replaces the gallery of the current page.
+    in-out property <bool> editor-open;
+    in property <string> editor-id;
+    in property <bool> editor-can-delete;
+    in property <bool> editor-too-large;
+    in-out property <bool> editor-dirty;
+    in-out property <string> editor-name;
+    in-out property <string> editor-code;
+
+    callback select(string);
+    callback show-list(bool);
+    callback remove-person(string);
+    callback set-look(string, string);
+    callback set-hue(string, int);
+    callback set-size(string, int);
+    callback set-source(string, int);
+    callback set-flag(string, Flag, bool);
+    callback pick-image(string, bool);
+    callback clear-speaking(string);
+    callback move(string, bool);
+    callback simulate(string);
+    callback set-free-layout(bool);
+    callback set-row(RowItem);
+    callback set-scene-size(string, string);
+    callback set-frame-rate(int);
+    callback set-live(bool);
+    callback set-samples(bool);
+    callback save-credentials(string, string);
+    callback reconnect();
+    callback set-autostart(bool);
+    callback set-theme(ThemeKind);
+    callback set-language(int);
+    callback live-changed();
+    callback update-app(UpdateAction);
+    callback open-release();
+    callback open-author();
+    callback dismiss-notice();
+    callback use-design(string);
+    callback remove-set();
+    callback edit-design(string);
+    callback import-design();
+    callback save-design();
+    callback delete-design();
+    callback set-badge-kind(bool, BadgeKind);
+    callback set-badge-text(bool, string);
+    callback pick-badge-image(bool);
+    callback set-badge-corner(int);
+    callback set-badge-size(int);
+    pure callback guide() -> string;
+    callback minimize();
+
+    // The standard text fields and scroll bars have their own colors.
+    function update-palette() {
+        Palette.color-scheme = Theme.is-light ? ColorScheme.light : ColorScheme.dark;
+    }
+
+    init => { root.update-palette(); }
+    changed theme => { root.update-palette(); }
+    changed live-visible => { root.live-changed(); }
+    changed live-area => { root.live-changed(); }
+    changed live-selected => { root.live-changed(); }
+    changed placed-by-scene => { root.live-changed(); }
+
+    function switch-live(live: bool) {
+        root.live = live;
+        root.set-live(live);
+        // There is no preview on the other pages.
+        if (live && (root.page == Page.settings || root.editor-open)) {
+            root.go(Page.people);
+        }
+    }
+
+    function go(page: Page) {
+        root.editor-open = false;
+        root.page = page;
+        root.drawer-open = true;
+    }
+
+    // Pressing the tab that is already open closes its drawer.
+    function press-tab(page: Page) {
+        if (root.page == page && !root.editor-open) {
+            root.drawer-open = !root.drawer-open;
+        } else {
+            root.go(page);
+        }
+    }
+
+    public function press-person(id: string) {
+        root.select(id);
+        // Opening the drawer moves the stage, which would break a drag.
+        if (id != "" && !(root.free-layout && (root.page == Page.placement || !root.drawer-open))) {
+            root.go(Page.people);
+        }
+    }
+
+    function copy(text: string) {
+        clipboard.text = text;
+        clipboard.select-all();
+        clipboard.copy();
+        clipboard.text = "";
+    }
+
+    title: "Loudroom";
+    icon: @image-url("brand/icon.png");
+    background: Theme.rail;
+    default-font-family: Theme.family;
+    default-font-size: 14px;
+    preferred-width: 1240px;
+    preferred-height: 800px;
+    min-width: 960px;
+    min-height: 620px;
+    // The header replaces the title bar.
+    no-frame: true;
+    resize-border-width: root.maximized ? 0px : 6px;
+
+    // Slint only reaches the clipboard through a text field.
+    clipboard := TextInput {
+        x: -10px;
+        width: 1px;
+        height: 1px;
+        single-line: false;
+    }
+
+    VerticalLayout {
+        Rectangle {
+            height: 56px;
+            vertical-stretch: 0;
+            WindowMoveArea {
+                TouchArea {
+                    double-clicked => { root.maximized = !root.maximized; }
+                }
+            }
+            // Both sides have the same width, so the path stays in the center.
+            HorizontalLayout {
+                padding-left: 18px;
+                padding-right: 11px;
+                spacing: 16px;
+                HorizontalLayout {
+                    min-width: 164px;
+                    preferred-width: 430px;
+                    horizontal-stretch: 1;
+                    alignment: start;
+                    spacing: 16px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            width: 164px;
+                            height: 24px;
+                            source: Theme.is-light ? @image-url("brand/logo-on-light.svg") : @image-url("brand/logo.svg");
+                            image-fit: contain;
+                            accessible-role: image;
+                            accessible-label: "Loudroom";
+                        }
+                    }
+                    if root.app-update.available: VerticalLayout {
+                        alignment: center;
+                        ActionButton {
+                            text: @tr("Actualizar");
+                            icon: Icons.update;
+                            clicked => { root.go(Page.settings); }
+                        }
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 0;
+                    alignment: center;
+                    HorizontalLayout {
+                        ChainItem {
+                            text: root.status-text;
+                            dot: root.status-color;
+                            clicked => { root.go(Page.settings); }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 26px;
+                                height: 2px;
+                                background: Theme.outline;
+                            }
+                        }
+                        ChainItem {
+                            text: "OBS: " + root.scene-width + " × " + root.scene-height;
+                            clicked => { root.go(Page.settings); }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    preferred-width: 430px;
+                    horizontal-stretch: 1;
+                    alignment: end;
+                    spacing: 18px;
+                    if root.live-visible: VerticalLayout {
+                        alignment: center;
+                        Toggle {
+                            min-width: self.full-width;
+                            label: @tr("Gente de ejemplo");
+                            checked: root.has-samples;
+                            toggled(value) => { root.set-samples(value); }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Toggle {
+                            min-width: self.full-width;
+                            label: @tr("Vista previa");
+                            checked: root.live;
+                            toggled(value) => { root.switch-live(value); }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        WindowButtons {
+                            maximized: root.maximized;
+                            minimize => { root.minimize(); }
+                            toggle-maximized => { root.maximized = !root.maximized; }
+                            close => { root.close(); }
+                        }
+                    }
+                }
+            }
+        }
+
+        if root.editor-open: VerticalLayout {
+            vertical-stretch: 1;
+            padding: 18px;
+            padding-top: 4px;
+            EditorPage {
+                vertical-stretch: 1;
+                help: root.page == Page.scenes
+                    ? @tr("Las personas entran en los elementos con data-people. Sin internet: las imágenes van dentro del HTML. La guía para IA explica todo lo que puedes usar.")
+                    : root.page == Page.sets
+                    ? @tr("Dibuja a una persona dentro de template data-person y la app la repite para cada una. Usa var(--color) para su color y .speaking para cuando habla.")
+                    : @tr("Dibuja a una persona con HTML y CSS. Usa var(--color) para su color y .speaking para cuando habla. La guía para IA explica todo lo que puedes usar.");
+                can-delete: root.editor-can-delete;
+                too-large: root.editor-too-large;
+                dirty <=> root.editor-dirty;
+                name <=> root.editor-name;
+                code <=> root.editor-code;
+                back => { root.editor-open = false; }
+                save => { root.save-design(); }
+                delete => { root.delete-design(); }
+            }
+        }
+
+        if !root.editor-open && root.page == Page.settings: SettingsPage {
+            vertical-stretch: 1;
+            client-id: root.client-id;
+            overlay-url: root.overlay-url;
+            autostart: root.autostart;
+            language: root.language;
+            app-update: root.app-update;
+            scene-width: root.scene-width;
+            scene-height: root.scene-height;
+            frame-rate: root.frame-rate;
+            people-count: root.people.length;
+            status-text: root.status-text;
+            status-color: root.status-color;
+            save-credentials(id, secret) => { root.save-credentials(id, secret); }
+            reconnect => { root.reconnect(); }
+            set-scene-size(width, height) => { root.set-scene-size(width, height); }
+            set-frame-rate(rate) => { root.set-frame-rate(rate); }
+            set-autostart(value) => { root.set-autostart(value); }
+            set-theme(theme) => { root.set-theme(theme); }
+            set-language(language) => { root.set-language(language); }
+            copy-url => { root.copy(root.overlay-url); }
+            update-app(action) => { root.update-app(action); }
+            open-release => { root.open-release(); }
+            open-author => { root.open-author(); }
+            copy-guide => { root.copy(root.guide()); }
+        }
+
+        if !root.editor-open && root.page != Page.settings: Rectangle {
+            vertical-stretch: 1;
+            min-height: 160px;
+            SceneCanvas {
+                live: root.live;
+                init => { root.live-area = self.area; }
+                changed area => { root.live-area = self.area; }
+                x: 18px;
+                y: 2px;
+                width: parent.width - 36px;
+                // The preview would cover a notice that has no drawer behind.
+                height: parent.height - (!root.drawer-open && (root.update-notice || root.notice != "") ? 80px : 18px);
+                scene-width: root.scene-width;
+                scene-height: root.scene-height;
+            }
+        }
+
+        if !root.editor-open && root.page != Page.settings && root.drawer-open: Rectangle {
+            vertical-stretch: 0;
+            height: 256px;
+            if root.page == Page.people: PeopleDrawer {
+                people: root.people;
+                person: root.current;
+                has-person: root.has-current;
+                saved-list: root.saved-list;
+                show-list(saved) => { root.show-list(saved); }
+                remove => { root.remove-person(root.current.id); }
+                looks: root.looks;
+                common: root.active-set.id != "" ? root.active-set : root.active-look;
+                select(id) => { root.select(id); }
+                set-look(id) => { root.set-look(root.current.id, id); }
+                set-hue(value) => { root.set-hue(root.current.id, value); }
+                set-size(value) => { root.set-size(root.current.id, value); }
+                set-source(value) => { root.set-source(root.current.id, value); }
+                set-flag(flag, value) => { root.set-flag(root.current.id, flag, value); }
+                pick-image(speaking) => { root.pick-image(root.current.id, speaking); }
+                clear-speaking => { root.clear-speaking(root.current.id); }
+                move(forward) => { root.move(root.current.id, forward); }
+                simulate => { root.simulate(root.current.id); }
+            }
+            if root.page == Page.placement: PlacementDrawer {
+                settings: root.row-settings;
+                free-layout: root.free-layout;
+                placed-by-scene: root.placed-by-scene;
+                scene: root.stage-design;
+                preview: root.live;
+                open-preview => { root.switch-live(true); }
+                changed(row) => { root.set-row(row); }
+                set-free-layout(free) => { root.set-free-layout(free); }
+                remove-scene => {
+                    if (root.set-active) {
+                        root.remove-set();
+                    } else {
+                        // On this page, designs are scenes.
+                        root.use-design("");
+                    }
+                }
+            }
+            if root.set-active && (root.page == Page.scenes || root.page == Page.looks): Drawer {
+                DrawerMessage {
+                    text: root.page == Page.scenes ? @tr("El conjunto {} ya trae su escena.", root.active-set.name) : @tr("El conjunto {} ya trae su aspecto. En Personas puedes darle otro a alguien.", root.active-set.name);
+                    ActionButton {
+                        text: @tr("Quitar el conjunto");
+                        clicked => { root.remove-set(); }
+                    }
+                }
+            }
+            if root.page == Page.scenes && !root.set-active: GalleryDrawer {
+                designs: root.scenes;
+                active: root.active-scene.id;
+                intro: @tr("El lugar donde aparece tu gente. Al elegir una, todos entran solos.");
+                icon: Icons.scene;
+                picture-fit: cover;
+                card-width: 256px;
+                use(id) => { root.use-design(id); }
+                edit(id) => { root.edit-design(id); }
+                create => { root.edit-design(""); }
+                import => { root.import-design(); }
+                copy-guide => { root.copy(root.guide()); }
+            }
+            if root.page == Page.looks && !root.set-active: GalleryDrawer {
+                designs: root.looks;
+                active: root.active-look.id;
+                intro: @tr("Sirve para todos. En Personas puedes darle otro a alguien.");
+                icon: Icons.person;
+                picture-fit: contain;
+                card-width: 164px;
+                use(id) => { root.use-design(id); }
+                edit(id) => { root.edit-design(id); }
+                create => { root.edit-design(""); }
+                import => { root.import-design(); }
+                copy-guide => { root.copy(root.guide()); }
+            }
+            if root.page == Page.sets: GalleryDrawer {
+                designs: root.sets;
+                active: root.active-set.id;
+                intro: @tr("Escena y aspecto en uno. En Personas puedes darle otro aspecto a alguien.");
+                icon: Icons.set;
+                picture-fit: cover;
+                card-width: 256px;
+                use(id) => { root.use-design(id); }
+                edit(id) => { root.edit-design(id); }
+                create => { root.edit-design(""); }
+                import => { root.import-design(); }
+                copy-guide => { root.copy(root.guide()); }
+            }
+            if root.page == Page.badges: BadgesDrawer {
+                muted: root.muted-badge;
+                deafened: root.deafened-badge;
+                corner: root.badge-corner;
+                size: root.badge-size;
+                person: root.sample-person;
+                set-kind(deafened, kind) => { root.set-badge-kind(deafened, kind); }
+                set-text(deafened, text) => { root.set-badge-text(deafened, text); }
+                pick-image(deafened) => { root.pick-badge-image(deafened); }
+                set-corner(corner) => { root.set-badge-corner(corner); }
+                set-size(size) => { root.set-badge-size(size); }
+            }
+        }
+
+        dock := Rectangle {
+            height: 62px;
+            vertical-stretch: 0;
+            background: Theme.surface;
+            Rectangle {
+                y: 0;
+                height: 1px;
+                background: Theme.line;
+            }
+            HorizontalLayout {
+                padding: 10px;
+                spacing: 4px;
+                alignment: center;
+                DockItem {
+                    label: @tr("Personas");
+                    icon: Icons.person;
+                    active: root.page == Page.people && (root.drawer-open || root.editor-open);
+                    clicked => { root.press-tab(Page.people); }
+                }
+                DockItem {
+                    label: @tr("Colocación");
+                    icon: Icons.stage;
+                    locked: root.placed-by-scene;
+                    active: root.page == Page.placement && (root.drawer-open || root.editor-open);
+                    clicked => { root.press-tab(Page.placement); }
+                }
+                DockItem {
+                    label: @tr("Escenas");
+                    icon: Icons.scene;
+                    locked: root.set-active;
+                    active: root.page == Page.scenes && (root.drawer-open || root.editor-open);
+                    clicked => { root.press-tab(Page.scenes); }
+                }
+                DockItem {
+                    label: @tr("Aspectos");
+                    icon: Icons.look;
+                    locked: root.set-active;
+                    active: root.page == Page.looks && (root.drawer-open || root.editor-open);
+                    clicked => { root.press-tab(Page.looks); }
+                }
+                DockItem {
+                    label: @tr("Conjuntos");
+                    icon: Icons.set;
+                    active: root.page == Page.sets && (root.drawer-open || root.editor-open);
+                    clicked => { root.press-tab(Page.sets); }
+                }
+                DockItem {
+                    label: @tr("Iconos");
+                    icon: Icons.muted;
+                    active: root.page == Page.badges && (root.drawer-open || root.editor-open);
+                    clicked => { root.press-tab(Page.badges); }
+                }
+            }
+            DockItem {
+                x: parent.width - self.width - 16px;
+                width: self.preferred-width;
+                label: @tr("Ajustes");
+                icon: Icons.settings;
+                active: root.page == Page.settings;
+                clicked => { root.go(Page.settings); }
+            }
+        }
+    }
+
+    // Tells once that there is a new version. The header keeps a button for later.
+    if root.update-notice: Rectangle {
+        y: parent.height - self.height - 78px;
+        width: min(parent.width - 200px, 640px);
+        height: update-message.min-height;
+        border-radius: Theme.window-radius;
+        border-width: 1px;
+        border-color: Theme.outline;
+        background: Theme.raised;
+        TouchArea { }
+        update-message := HorizontalLayout {
+            padding: 10px;
+            padding-left: 16px;
+            spacing: 10px;
+            Text {
+                text: root.app-update.message;
+                color: Theme.text;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                wrap: word-wrap;
+            }
+            VerticalLayout {
+                alignment: center;
+                ActionButton {
+                    text: root.app-update.label;
+                    icon: Icons.update;
+                    enabled: root.app-update.action != UpdateAction.wait;
+                    clicked => { root.update-app(root.app-update.action); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                ActionButton {
+                    text: @tr("Cerrar aviso");
+                    icon: Icons.close;
+                    compact: true;
+                    clicked => { root.update-seen = true; }
+                }
+            }
+        }
+    }
+
+    // Floats over the page, so nothing moves when it appears.
+    if root.notice != "": Rectangle {
+        y: parent.height - self.height - 78px;
+        width: min(parent.width - 200px, 640px);
+        height: message.min-height;
+        border-radius: Theme.window-radius;
+        border-width: 1px;
+        border-color: Theme.warning;
+        background: Theme.raised;
+        TouchArea { }
+        message := HorizontalLayout {
+            padding: 10px;
+            padding-left: 16px;
+            spacing: 10px;
+            Text {
+                text: root.notice;
+                color: Theme.text;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                wrap: word-wrap;
+            }
+            ActionButton {
+                text: @tr("Cerrar aviso");
+                icon: Icons.close;
+                compact: true;
+                clicked => { root.dismiss-notice(); }
+            }
+        }
+    }
+}

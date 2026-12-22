@@ -1,0 +1,58 @@
+<style>
+  .house {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 86vh;
+    transform: translateX(-50%);
+  }
+  .roof {
+    height: 22vh;
+    margin: 0 -4vh;
+    background: linear-gradient(#c8503c, #a33a2c);
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+  .chimney {
+    position: absolute;
+    top: 3vh;
+    right: 16vh;
+    width: 7vh;
+    height: 14vh;
+    background: #8a4a3c;
+  }
+  .walls {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 30vh 30vh;
+    gap: 1.6vh;
+    padding: 1.6vh;
+    background: #6d4633;
+  }
+  .room {
+    padding: 0 1vh;
+    border-bottom: 1.4vh solid #a8784f;
+    background: var(--wall);
+    transition: filter 200ms;
+    filter: brightness(0.75);
+  }
+  /* The light turns on where someone is speaking. */
+  .room:has(.speaking) {
+    filter: brightness(1.15);
+  }
+  .bedroom { --wall: radial-gradient(circle at 80% 25%, #fff3b0 0 3vh, transparent 3.2vh), #6f7fc4; }
+  .study { --wall: repeating-linear-gradient(90deg, #7fae8c 0 4vh, #76a583 4vh 8vh); }
+  .kitchen { --wall: conic-gradient(#f1e2c6 25%, #e6d2ae 0 50%, #f1e2c6 0 75%, #e6d2ae 0) 0 0 / 7vh 7vh; }
+  .living { --wall: linear-gradient(#e39a78 70%, #c97d5e 70%); }
+</style>
+
+<div class="house">
+  <div class="chimney"></div>
+  <div class="roof"></div>
+  <div class="walls">
+    <div class="room bedroom" data-people></div>
+    <div class="room study" data-people></div>
+    <div class="room kitchen" data-people></div>
+    <div class="room living" data-people></div>
+  </div>
+</div>

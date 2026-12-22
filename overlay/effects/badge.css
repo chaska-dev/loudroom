@@ -1,0 +1,35 @@
+.badge {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-width: calc(var(--side) * var(--badge-size, 0.3));
+  height: calc(var(--side) * var(--badge-size, 0.3));
+  font: 700 calc(var(--side) * var(--badge-size, 0.3) * 0.8) / 1 'Segoe UI', sans-serif;
+  color: #fff;
+  text-shadow: 0 0 4px #000, 0 0 4px #000;
+  white-space: nowrap;
+  opacity: 0;
+  transform: scale(0.3);
+  transition: opacity 150ms ease-out, transform 250ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.badge.visible {
+  opacity: 1;
+  transform: none;
+}
+
+.badge img {
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.badge img[hidden] {
+  display: none;
+}
+
+.badge[data-corner^='top'] { top: 4%; }
+.badge[data-corner^='bottom'] { bottom: 4%; }
+.badge[data-corner$='left'] { left: 4%; }
+.badge[data-corner$='right'] { right: 4%; }

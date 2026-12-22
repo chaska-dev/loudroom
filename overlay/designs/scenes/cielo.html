@@ -1,0 +1,36 @@
+<style>
+  .sky {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(#141338, #2f2766 55%, #7a4a8f);
+  }
+  .s1, .s2, .s3 { fill: #fff; animation: twinkle 2.6s ease-in-out infinite alternate; }
+  .s2 { animation-duration: 3.7s; }
+  .s3 { animation-delay: -1.4s; fill: #ffe9b0; }
+  .cloud { fill: #cfc3ee; opacity: 0.5; animation: drift 26s ease-in-out infinite alternate; }
+  .cloud.near { fill: #efe6ff; opacity: 0.85; animation-duration: 19s; animation-direction: alternate-reverse; }
+  .people {
+    position: absolute;
+    inset: 8vh 5vw 20vh;
+    align-content: center;
+    align-items: center;
+    gap: 3vh 3vw;
+  }
+  /* Each person floats at their own pace. */
+  .people > .person > .motion { translate: 0 -1.2vh; animation: hover 3.4s ease-in-out infinite alternate; }
+  .people > .person:nth-child(even) > .motion { animation-delay: -1.8s; }
+  .people > .person:nth-child(3n) > .motion { animation-duration: 4.3s; }
+
+  @keyframes hover { to { translate: 0 1.6vh; } }
+  @keyframes twinkle { from { opacity: 0.25; } }
+  @keyframes drift { from { transform: translateX(-40px); } to { transform: translateX(40px); } }
+</style>
+
+<svg class="sky" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <g><circle cx="673" cy="164" r="3" class="s3"/><circle cx="108" cy="84" r="1.5" class="s2"/><circle cx="1203" cy="69" r="2" class="s1"/><circle cx="186" cy="454" r="3" class="s1"/><circle cx="502" cy="102" r="3" class="s1"/><circle cx="1168" cy="136" r="2" class="s3"/><circle cx="1294" cy="73" r="3" class="s1"/><circle cx="462" cy="57" r="2" class="s2"/><circle cx="868" cy="157" r="1.5" class="s3"/><circle cx="641" cy="195" r="1.5" class="s3"/><circle cx="1179" cy="202" r="2" class="s1"/><circle cx="1131" cy="74" r="1.5" class="s3"/><circle cx="431" cy="518" r="3" class="s2"/><circle cx="963" cy="474" r="2" class="s2"/><circle cx="518" cy="194" r="2" class="s1"/><circle cx="1186" cy="317" r="3" class="s2"/><circle cx="1503" cy="469" r="2" class="s3"/><circle cx="159" cy="130" r="3" class="s1"/><circle cx="1560" cy="360" r="2" class="s2"/><circle cx="873" cy="50" r="1.5" class="s3"/><circle cx="1183" cy="331" r="2" class="s3"/><circle cx="727" cy="518" r="3" class="s1"/><circle cx="201" cy="286" r="3" class="s3"/><circle cx="1370" cy="76" r="1.5" class="s3"/><circle cx="1446" cy="327" r="3" class="s2"/><circle cx="1477" cy="405" r="2" class="s1"/><circle cx="955" cy="373" r="2" class="s3"/><circle cx="249" cy="515" r="1.5" class="s1"/><circle cx="1583" cy="304" r="2" class="s3"/><circle cx="517" cy="417" r="3" class="s2"/><circle cx="175" cy="180" r="3" class="s2"/><circle cx="1135" cy="294" r="2" class="s2"/><circle cx="1136" cy="295" r="3" class="s2"/><circle cx="1408" cy="399" r="2" class="s1"/><circle cx="179" cy="190" r="2" class="s1"/><circle cx="1358" cy="248" r="1.5" class="s2"/><circle cx="1216" cy="196" r="2" class="s2"/><circle cx="18" cy="159" r="3" class="s3"/><circle cx="766" cy="336" r="2" class="s3"/><circle cx="1065" cy="65" r="3" class="s3"/><circle cx="1155" cy="411" r="3" class="s2"/><circle cx="817" cy="116" r="3" class="s3"/><circle cx="830" cy="73" r="2" class="s1"/><circle cx="437" cy="461" r="2" class="s1"/><circle cx="706" cy="63" r="1.5" class="s1"/><circle cx="1170" cy="164" r="1.5" class="s2"/><circle cx="1266" cy="36" r="1.5" class="s1"/><circle cx="1267" cy="395" r="2" class="s3"/><circle cx="526" cy="365" r="2" class="s2"/><circle cx="261" cy="128" r="3" class="s2"/><circle cx="993" cy="505" r="2" class="s1"/><circle cx="305" cy="114" r="2" class="s3"/><circle cx="552" cy="500" r="2" class="s3"/><circle cx="57" cy="220" r="2" class="s1"/><circle cx="1423" cy="37" r="2" class="s3"/><circle cx="196" cy="277" r="2" class="s1"/><circle cx="738" cy="238" r="2" class="s3"/><circle cx="466" cy="209" r="2" class="s2"/><circle cx="1525" cy="242" r="2" class="s3"/><circle cx="1019" cy="374" r="1.5" class="s1"/><circle cx="582" cy="493" r="2" class="s1"/><circle cx="1428" cy="362" r="3" class="s3"/><circle cx="725" cy="383" r="1.5" class="s1"/><circle cx="219" cy="242" r="3" class="s1"/><circle cx="701" cy="219" r="3" class="s3"/><circle cx="1259" cy="11" r="3" class="s3"/><circle cx="714" cy="96" r="1.5" class="s2"/><circle cx="1467" cy="214" r="3" class="s1"/><circle cx="898" cy="350" r="1.5" class="s3"/><circle cx="820" cy="484" r="3" class="s3"/></g>
+  <path class="cloud" d="M-80 900V800a90 90 0 0 1 150-55 130 130 0 0 1 235-25 110 110 0 0 1 180 40 100 100 0 0 1 170-10 140 140 0 0 1 250-30 110 110 0 0 1 190 25 120 120 0 0 1 210-15 110 110 0 0 1 180 30 90 90 0 0 1 200 40V900z" />
+  <path class="cloud near" d="M-80 900V850a80 80 0 0 1 140-40 120 120 0 0 1 210-10 100 100 0 0 1 180 20 120 120 0 0 1 220-15 100 100 0 0 1 180 15 130 130 0 0 1 230-20 100 100 0 0 1 190 25 110 110 0 0 1 210 10 90 90 0 0 1 200 30V900z" />
+</svg>
+<div class="people" data-people></div>

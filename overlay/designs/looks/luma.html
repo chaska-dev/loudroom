@@ -1,0 +1,69 @@
+<style>
+  .luma {
+    position: relative;
+    height: 100%;
+    /* --random keeps people from moving in sync. */
+    animation: float 3.4s ease-in-out calc(var(--random) * -7s) infinite alternate;
+  }
+  .luma svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 0 6px var(--color));
+    transition: filter 200ms;
+  }
+  .body {
+    fill: var(--color);
+    stroke: var(--color);
+    stroke-width: 34;
+    stroke-linejoin: round;
+  }
+  .eyes {
+    transform-origin: 100px 104px;
+    animation: blink 4.6s infinite;
+  }
+  .mouth { opacity: 0; }
+  .sparkles { opacity: 0; fill: #fffbe0; transform-origin: 100px 100px; }
+
+  .speaking svg { filter: drop-shadow(0 0 24px var(--color)) brightness(1.12); }
+  .speaking .twirl { animation: twirl 1.1s cubic-bezier(0.5, 0, 0.3, 1) infinite; transform-origin: 100px 104px; }
+  .speaking .mouth { opacity: 1; }
+  .speaking .sparkles { opacity: 1; animation: orbit 2.4s linear infinite; }
+
+  @keyframes float { from { transform: translateY(5%); } to { transform: translateY(-7%); } }
+  @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+  @keyframes twirl {
+    0%, 100% { transform: rotate(-9deg) scale(1); }
+    50% { transform: rotate(9deg) scale(1.08) translateY(-6px); }
+  }
+  @keyframes orbit { to { transform: rotate(360deg); } }
+</style>
+
+<div class="luma" data-own-effects>
+  <svg viewBox="0 0 200 200" aria-hidden="true">
+    <defs>
+      <radialGradient id="shine" cx="42%" cy="32%" r="65%">
+        <stop offset="0" stop-color="#fff" stop-opacity="0.6" />
+        <stop offset="0.55" stop-color="#fff" stop-opacity="0" />
+        <stop offset="1" stop-color="#000" stop-opacity="0.16" />
+      </radialGradient>
+    </defs>
+    <g class="sparkles">
+      <path d="M100 -14l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" />
+      <path d="M208 120l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" />
+      <path d="M-6 126l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" />
+    </g>
+    <g class="twirl">
+      <path class="body" d="M100 30L119 78L170 92L132 122L142 168L100 146L58 168L68 122L30 92L81 78Z" />
+      <ellipse cx="100" cy="106" rx="62" ry="58" fill="url(#shine)" />
+      <g class="eyes" fill="#22182c">
+        <ellipse cx="83" cy="104" rx="7" ry="15" />
+        <ellipse cx="117" cy="104" rx="7" ry="15" />
+        <circle cx="85" cy="97" r="3" fill="#fff" />
+        <circle cx="119" cy="97" r="3" fill="#fff" />
+      </g>
+      <ellipse class="mouth" cx="100" cy="129" rx="7" ry="6" fill="#22182c" />
+    </g>
+  </svg>
+</div>

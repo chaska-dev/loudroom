@@ -1,0 +1,41 @@
+import { Theme } from "theme.slint";
+
+// Where the screen is inside the window.
+export struct LiveArea {
+    x: length,
+    y: length,
+    width: length,
+    height: length,
+}
+
+// The place of the preview, which src/panel/live.rs opens on top.
+export component SceneCanvas {
+    // Off, the screen stays empty, so nothing around it moves.
+    in property <bool> live;
+    in property <int> scene-width;
+    in property <int> scene-height;
+
+    out property <LiveArea> area: {
+        x: screen.absolute-position.x + 1px,
+        y: screen.absolute-position.y + 1px,
+        width: screen.width - 2px,
+        height: screen.height - 2px,
+    };
+
+    property <length> pixel: min(root.width / max(root.scene-width, 1), root.height / max(root.scene-height, 1));
+
+    screen := Rectangle {
+        width: root.scene-width * root.pixel;
+        height: root.scene-height * root.pixel;
+        background: Theme.screen;
+        border-radius: 4px;
+        border-width: 1px;
+        border-color: Theme.line;
+
+        Text {
+            text: root.live ? @tr("Abriendo la vista previa…") : @tr("Vista previa desactivada");
+            color: Theme.on-screen-muted;
+            font-size: 13px;
+        }
+    }
+}

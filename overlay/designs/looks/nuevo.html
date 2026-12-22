@@ -1,0 +1,18 @@
+<style>
+  .circle {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    border-radius: 50%;
+    background: var(--color);
+    font: 700 24px sans-serif;
+  }
+  /* The .speaking class appears while the person talks. */
+  .speaking .circle {
+    outline: 8px solid white;
+  }
+</style>
+
+<div class="circle">
+  <span data-name></span>
+</div>

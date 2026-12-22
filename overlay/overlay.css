@@ -1,0 +1,90 @@
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+/* Has the size of the OBS scene. `main.js` scales it to the real viewport. */
+#scene {
+  position: absolute;
+  transform-origin: 0 0;
+}
+
+#frame {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+#stage {
+  position: absolute;
+  inset: 0;
+}
+
+/* Default for scene containers. `:where` lets any rule of the scene win. */
+:where([data-people]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  align-content: flex-end;
+  justify-content: center;
+}
+
+/* Each layer has its own transform, so effects never overwrite each other. */
+.person {
+  position: relative;
+  flex: none;
+  order: var(--order);
+  z-index: var(--order);
+  /* `--person-size` and `--fit-size` only exist inside a scene. */
+  --side: var(--person-size, min(var(--size), var(--fit-size, var(--size))));
+  width: var(--side);
+  height: var(--side);
+}
+
+/* The app calculates every place, also in the automatic row. */
+#stage > .person {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+}
+
+/* Not in the free layout, where people must follow the pointer. */
+#stage.row > .person {
+  transition: top 300ms ease-out, left 300ms ease-out;
+}
+
+.motion {
+  position: relative;
+  height: 100%;
+}
+
+.figure {
+  height: 100%;
+}
+
+.sprite {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+}
+
+.mirrored .sprite,
+.mirrored .figure {
+  transform: scaleX(-1);
+}
+
+/* Both images stay loaded, so switching between them never flickers. */
+.sprite.talk,
+.speaking.has-talk .sprite.idle {
+  visibility: hidden;
+}
+
+.speaking.has-talk .sprite.talk {
+  visibility: visible;
+}

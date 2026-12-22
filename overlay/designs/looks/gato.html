@@ -1,0 +1,72 @@
+<style>
+  .cat { height: 100%; opacity: 0.8; transition: opacity 200ms; }
+  .cat svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .fur { fill: color-mix(in srgb, var(--color) 72%, white); }
+  .dark { fill: color-mix(in srgb, var(--color) 80%, #2a2135); }
+  .light { fill: color-mix(in srgb, var(--color) 14%, white); }
+  .cheek { fill: var(--color); opacity: 0.6; }
+  .line { fill: none; stroke: #2a2135; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  .tail {
+    fill: none;
+    stroke: color-mix(in srgb, var(--color) 80%, #2a2135);
+    stroke-width: 17;
+    stroke-linecap: round;
+    transform-origin: 150px 172px;
+    /* --random keeps people from moving in sync. */
+    animation: sway 2.8s ease-in-out calc(var(--random) * -5s) infinite alternate;
+  }
+  .ear.left { transform-origin: 62px 74px; }
+  .ear.right { transform-origin: 138px 74px; }
+  .awake { opacity: 0; }
+  .mouth { transform-origin: 100px 121px; }
+
+  .speaking .cat { opacity: 1; }
+  .speaking .asleep { opacity: 0; }
+  .speaking .awake { opacity: 1; }
+  .speaking .whole { transform-origin: 100px 186px; animation: bounce 420ms ease-in-out infinite alternate; }
+  .speaking .mouth { animation: talk 260ms ease-in-out infinite alternate; }
+  .speaking .ear.left { animation: perk-left 420ms ease-in-out infinite alternate; }
+  .speaking .ear.right { animation: perk-right 420ms ease-in-out infinite alternate; }
+
+  @keyframes sway { from { transform: rotate(-7deg); } to { transform: rotate(9deg); } }
+  @keyframes bounce { from { transform: scale(1.03, 0.97); } to { transform: scale(0.98, 1.04); } }
+  @keyframes talk { from { transform: scale(0.8, 0.35); } to { transform: scale(1, 1); } }
+  @keyframes perk-left { to { transform: rotate(-7deg); } }
+  @keyframes perk-right { to { transform: rotate(7deg); } }
+</style>
+
+<div class="cat" data-own-effects>
+  <svg viewBox="0 0 200 200" aria-hidden="true">
+    <path class="tail" d="M150 172c30 2 40-20 31-37-5-10-1-19 7-22" />
+    <g class="whole">
+      <g class="ear left">
+        <path class="fur" d="M36 98L45 33c1-8 9-10 14-5l36 32z" />
+        <path class="dark" d="M52 68l4-24 18 16z" />
+      </g>
+      <g class="ear right">
+        <path class="fur" d="M164 98l-9-65c-1-8-9-10-14-5l-36 32z" />
+        <path class="dark" d="M148 68l-4-24-18 16z" />
+      </g>
+      <path class="fur" d="M100 48c42 0 66 26 66 66 0 48-20 74-66 74s-66-26-66-74c0-40 24-66 66-66z" />
+      <ellipse class="light" cx="100" cy="164" rx="34" ry="24" />
+      <path class="dark" d="M94 49h12l-3 22c-1 4-5 4-6 0zM74 53l10-3 1 14c0 4-4 5-6 1zM126 53l-10-3-1 14c0 4 4 5 6 1z" />
+      <ellipse class="light" cx="100" cy="116" rx="25" ry="17" />
+      <ellipse class="cheek" cx="57" cy="117" rx="10" ry="6" />
+      <ellipse class="cheek" cx="143" cy="117" rx="10" ry="6" />
+      <g class="asleep line">
+        <path d="M62 98c4 7 16 7 20 0M118 98c4 7 16 7 20 0" />
+        <path d="M91 118c2 5 8 5 9 0 1 5 7 5 9 0" stroke-width="4" />
+      </g>
+      <g class="awake" fill="#2a2135">
+        <ellipse cx="72" cy="96" rx="9" ry="12" />
+        <ellipse cx="128" cy="96" rx="9" ry="12" />
+        <circle cx="75" cy="91" r="3.5" fill="#fff" />
+        <circle cx="131" cy="91" r="3.5" fill="#fff" />
+        <ellipse class="mouth" cx="100" cy="122" rx="8" ry="9" />
+      </g>
+      <path d="M94 107h12l-6 7z" fill="#2a2135" stroke="#2a2135" stroke-width="3" stroke-linejoin="round" />
+      <ellipse class="fur" cx="78" cy="179" rx="14" ry="10" />
+      <ellipse class="fur" cx="122" cy="179" rx="14" ry="10" />
+    </g>
+  </svg>
+</div>

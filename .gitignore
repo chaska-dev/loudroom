@@ -1,0 +1,15 @@
+# Build output
+/target/
+/dist/
+/.cargo/config.toml
+
+# Local assistant configuration
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+PROMPT.md
+.mcp.json
+
+# Local secrets
+.env
+.env.*

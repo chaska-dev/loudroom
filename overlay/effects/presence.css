@@ -1,0 +1,51 @@
+/*
+ * The width also changes, so neighbors slide instead of jumping to their new place.
+ * Reduced motion is ignored on purpose: this page is video output for a stream.
+ */
+.person {
+  animation: appear 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform-origin: bottom;
+}
+
+.person.leaving {
+  animation: disappear 350ms ease-in forwards;
+}
+
+@keyframes appear {
+  from {
+    width: 0;
+    opacity: 0;
+    transform: translateY(40%) scale(0.4);
+  }
+}
+
+@keyframes disappear {
+  to {
+    width: 0;
+    opacity: 0;
+    transform: translateY(40%) scale(0.4);
+  }
+}
+
+/* Here the app calculates the places, so the width stays fixed. */
+#stage > .person {
+  animation-name: appear-in-place;
+}
+
+#stage > .person.leaving {
+  animation-name: disappear-in-place;
+}
+
+@keyframes appear-in-place {
+  from {
+    opacity: 0;
+    transform: translateY(40%) scale(0.4);
+  }
+}
+
+@keyframes disappear-in-place {
+  to {
+    opacity: 0;
+    transform: translateY(40%) scale(0.4);
+  }
+}

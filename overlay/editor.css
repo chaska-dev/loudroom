@@ -1,0 +1,82 @@
+#editor {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  font: 13px "Segoe UI", sans-serif;
+  user-select: none;
+  touch-action: none;
+}
+
+#editor .message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  color: #a5a5ab;
+  pointer-events: none;
+}
+
+#editor [hidden] {
+  display: none;
+}
+
+#editor p {
+  margin: 0;
+}
+
+#editor button {
+  padding: 8px 14px;
+  border: 1px solid #4a4a52;
+  border-radius: 6px;
+  background: #1c1c20;
+  color: #f4f4f5;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+#editor button:hover {
+  background: #2a2a30;
+}
+
+#editor button:focus-visible {
+  outline: 2px solid #ff5a36;
+}
+
+#editor .box {
+  position: absolute;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+#editor.movable .box {
+  cursor: move;
+}
+
+#editor .box:hover {
+  outline: 1px solid #a5a5ab;
+}
+
+#editor .box.selected {
+  outline: 2px solid #ff5a36;
+}
+
+#editor .corner {
+  display: none;
+}
+
+#editor.movable .selected .corner {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  display: block;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #f4f4f5;
+  border-radius: 3px;
+  background: #ff5a36;
+  cursor: nwse-resize;
+}

@@ -1,0 +1,42 @@
+<style>
+  .ghost {
+    height: 100%;
+    opacity: 0.72;
+    transition: opacity 200ms;
+    animation: float 3s ease-in-out calc(var(--random) * -6s) infinite alternate;
+  }
+  .ghost svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .body { fill: color-mix(in srgb, var(--color) 45%, white); }
+  .shade { fill: var(--color); opacity: 0.45; }
+  .cheek { fill: var(--color); }
+  .mouth { transform-origin: 100px 118px; transform: scale(0.5, 0.25); transition: transform 120ms; }
+  .arm { fill: color-mix(in srgb, var(--color) 45%, white); transition: transform 250ms; }
+  .arm.left { transform-origin: 46px 120px; }
+  .arm.right { transform-origin: 154px 120px; }
+
+  .speaking .ghost { opacity: 1; }
+  .speaking .mouth { animation: talk 320ms ease-in-out infinite alternate; }
+  .speaking .arm.left { transform: rotate(50deg); }
+  .speaking .arm.right { transform: rotate(-50deg); }
+
+  @keyframes float { from { transform: translateY(4%) rotate(-3deg); } to { transform: translateY(-6%) rotate(3deg); } }
+  @keyframes talk { from { transform: scale(0.8, 0.4); } to { transform: scale(1, 1.1); } }
+</style>
+
+<div class="ghost" data-own-effects>
+  <svg viewBox="0 0 200 200" aria-hidden="true">
+    <ellipse class="arm left" cx="36" cy="124" rx="20" ry="12" />
+    <ellipse class="arm right" cx="164" cy="124" rx="20" ry="12" />
+    <path class="body" d="M42 92a58 58 0 0 1 116 0v84c0 10-12 12-18 4-6-8-16-8-21 0-5 9-14 9-19 0-5 9-14 9-19 0-5-8-15-8-21 0-6 8-18 6-18-4z" />
+    <path class="shade" d="M136 48a58 58 0 0 1 22 44v84c0 10-12 12-18 4-3-4-7-6-10-6 14-36 18-86 6-126z" />
+    <g fill="#2a2135">
+      <ellipse cx="80" cy="88" rx="8" ry="12" />
+      <ellipse cx="120" cy="88" rx="8" ry="12" />
+      <ellipse class="mouth" cx="100" cy="118" rx="12" ry="14" />
+    </g>
+    <circle cx="83" cy="83" r="3" fill="#fff" />
+    <circle cx="123" cy="83" r="3" fill="#fff" />
+    <ellipse class="cheek" cx="64" cy="106" rx="8" ry="5" />
+    <ellipse class="cheek" cx="136" cy="106" rx="8" ry="5" />
+  </svg>
+</div>

@@ -1,0 +1,20 @@
+<style>
+  .blob { position: relative; height: 100%; }
+  .blob svg { width: 100%; height: 100%; overflow: visible; }
+  .spark { opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .speaking .spark { animation: twinkle 900ms infinite; }
+  @keyframes twinkle {
+    50% { opacity: 1; transform: scale(1.4) rotate(45deg); }
+  }
+</style>
+
+<!-- Repeated for each person. The app gives each one a color and keeps it. -->
+<template data-person>
+  <div class="blob">
+    <svg viewBox="0 0 100 100">
+      <circle cx="50" cy="60" r="38" fill="var(--color)" />
+      <circle cx="38" cy="54" r="6" /><circle cx="62" cy="54" r="6" />
+      <path class="spark" fill="white" d="M85 10l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" />
+    </svg>
+  </div>
+</template>

@@ -1,0 +1,54 @@
+export enum Flag { jump, color, mirror, hidden }
+
+export struct PersonItem {
+    id: string,
+    name: string,
+    image: image,
+    // Same as in the overlay, while silent and while speaking.
+    silent-image: image,
+    speaking-image: image,
+    // Their image is on screen. Most looks draw something else.
+    shows-image: bool,
+    present: bool,
+    speaking: bool,
+    muted: bool,
+    deafened: bool,
+    hidden: bool,
+    jump: bool,
+    color: bool,
+    mirror: bool,
+    // 0: Discord avatar, 1: custom, 2: base.
+    source: int,
+    has-custom-idle: bool,
+    has-speaking: bool,
+    // Their own look: empty to follow everyone else, or "image".
+    look: string,
+    // Look on screen, or empty if they show their image.
+    shown-look: string,
+    hue: int,
+    size: int,
+}
+
+// How the automatic row is placed. Sides go from 0 (left or top) to 2 (right or bottom).
+export struct RowItem {
+    horizontal: int,
+    vertical: int,
+    is-column: bool,
+    reversed: bool,
+    gap: int,
+    margin: int,
+}
+
+// A set, a scene or a look. The first one of each list has an empty ID and means "none".
+export struct DesignItem {
+    id: string,
+    name: string,
+    description: string,
+    thumbnail: image,
+    has-thumbnail: bool,
+    // One person, or the thumbnail if there is no picture of one alone.
+    portrait: image,
+    // Decides where people go, instead of the user.
+    places-people: bool,
+    built-in: bool,
+}

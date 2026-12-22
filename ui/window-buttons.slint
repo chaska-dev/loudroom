@@ -1,0 +1,58 @@
+import { Theme } from "theme.slint";
+import { Icons } from "icons.slint";
+
+// Not a tab stop, like the buttons of a native title bar.
+component WindowButton {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> closes;
+    callback clicked <=> touch.clicked;
+
+    width: 38px;
+    height: 34px;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+
+    Rectangle {
+        border-radius: Theme.radius;
+        background: !touch.has-hover ? transparent
+            : root.closes ? (touch.pressed ? Theme.accent-hover : Theme.accent)
+            : touch.pressed ? Theme.line : Theme.raised;
+        animate background { duration: 100ms; }
+    }
+    Image {
+        width: 18px;
+        height: 18px;
+        source: root.icon;
+        image-fit: contain;
+        colorize: !touch.has-hover ? Theme.muted : root.closes ? Theme.on-accent : Theme.text;
+    }
+    touch := TouchArea { }
+}
+
+export component WindowButtons inherits HorizontalLayout {
+    in property <bool> maximized;
+    callback minimize();
+    callback toggle-maximized();
+    callback close();
+
+    spacing: 2px;
+
+    WindowButton {
+        label: @tr("Minimizar");
+        icon: Icons.minimize;
+        clicked => { root.minimize(); }
+    }
+    WindowButton {
+        label: root.maximized ? @tr("Restaurar") : @tr("Maximizar");
+        icon: root.maximized ? Icons.restore : Icons.maximize;
+        clicked => { root.toggle-maximized(); }
+    }
+    WindowButton {
+        label: @tr("Cerrar");
+        icon: Icons.close;
+        closes: true;
+        clicked => { root.close(); }
+    }
+}

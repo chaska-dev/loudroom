@@ -1,0 +1,11 @@
+/* Both states list the same functions, so the filter can be interpolated. */
+.sprite,
+.figure {
+  filter: hue-rotate(var(--hue, 0deg)) grayscale(0) brightness(1);
+  transition: filter 180ms ease-out;
+}
+
+.reacts-color:not(.speaking) .sprite,
+.reacts-color:not(.speaking) .figure {
+  filter: hue-rotate(var(--hue, 0deg)) grayscale(1) brightness(0.6);
+}

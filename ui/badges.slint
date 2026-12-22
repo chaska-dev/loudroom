@@ -1,0 +1,220 @@
+// What appears over people who are muted or deafened.
+import { Theme } from "theme.slint";
+import { Icons } from "icons.slint";
+import { ActionButton, Choice, Heading, Segments, ValueSlider, TextField } from "widgets.slint";
+import { Drawer, DrawerColumn } from "drawer.slint";
+
+export enum BadgeKind { hidden, icon, text, image }
+
+export struct BadgeItem {
+    kind: BadgeKind,
+    text: string,
+    image: image,
+    has-image: bool,
+}
+
+// A person with a badge, at any size.
+component BadgePicture {
+    in property <BadgeItem> badge;
+    in property <image> icon;
+    in property <image> person;
+    // 0: top left, 1: top right, 2: bottom left, 3: bottom right.
+    in property <int> corner;
+    in property <int> size;
+
+    property <length> side: root.width * root.size / 100;
+    property <length> margin: root.width * 0.04;
+
+    Image {
+        width: 100%;
+        height: 100%;
+        source: root.person;
+        image-fit: contain;
+        vertical-alignment: bottom;
+    }
+    Rectangle {
+        x: root.corner == 0 || root.corner == 2 ? root.margin : root.width - self.width - root.margin;
+        y: root.corner < 2 ? root.margin : root.height - self.height - root.margin;
+        width: root.badge.kind == BadgeKind.text ? max(symbol.preferred-width, root.side) : root.side;
+        height: root.side;
+        if root.badge.kind == BadgeKind.icon || root.badge.kind == BadgeKind.image: Image {
+            width: 100%;
+            height: 100%;
+            source: root.badge.kind == BadgeKind.image && root.badge.has-image ? root.badge.image : root.icon;
+            image-fit: contain;
+        }
+        symbol := Text {
+            visible: root.badge.kind == BadgeKind.text;
+            text: root.badge.text;
+            color: Theme.on-screen;
+            font-size: root.side * 0.8;
+            font-weight: 700;
+        }
+    }
+}
+
+component BadgeColumn inherits DrawerColumn {
+    in property <string> title;
+    in property <string> description;
+    in property <BadgeItem> badge;
+    in property <image> icon;
+    in property <image> person;
+    in property <int> corner;
+    in property <int> size;
+    callback set-kind(BadgeKind);
+    callback set-text(string);
+    callback pick-image();
+
+    HorizontalLayout {
+        spacing: 14px;
+        Rectangle {
+            width: 88px;
+            height: 88px;
+            border-radius: Theme.radius;
+            background: Theme.screen;
+            BadgePicture {
+                width: 72px;
+                height: 72px;
+                badge: root.badge;
+                icon: root.icon;
+                person: root.person;
+                corner: root.corner;
+                size: root.size;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 4px;
+            Heading { text: root.title; }
+            Text {
+                text: root.description;
+                color: Theme.muted;
+                wrap: word-wrap;
+            }
+        }
+    }
+    Segments {
+        options: [@tr("Nada"), @tr("Icono"), @tr("Símbolo"), @tr("Imagen")];
+        current: root.badge.kind == BadgeKind.hidden ? 0 : root.badge.kind == BadgeKind.icon ? 1 : root.badge.kind == BadgeKind.text ? 2 : 3;
+        selected(index) => {
+            if (index == 3 && !root.badge.has-image) {
+                root.pick-image();
+            } else {
+                root.set-kind(index == 0 ? BadgeKind.hidden : index == 1 ? BadgeKind.icon : index == 2 ? BadgeKind.text : BadgeKind.image);
+            }
+        }
+    }
+    if root.badge.kind == BadgeKind.text: TextField {
+        text: root.badge.text;
+        placeholder-text: @tr("Un emoji o un texto corto");
+        edited(text) => { root.set-text(text); }
+    }
+    if root.badge.kind == BadgeKind.image: HorizontalLayout {
+        alignment: start;
+        ActionButton {
+            text: @tr("Cambiar imagen...");
+            clicked => { root.pick-image(); }
+        }
+    }
+}
+
+export component BadgesDrawer inherits Drawer {
+    in property <BadgeItem> muted;
+    in property <BadgeItem> deafened;
+    in property <int> corner;
+    in property <int> size;
+    in property <image> person;
+    // The first argument is true for deafened and false for muted.
+    callback set-kind(bool, BadgeKind);
+    callback set-text(bool, string);
+    callback pick-image(bool);
+    callback set-corner(int);
+    callback set-size(int);
+
+    property <image> muted-icon: @image-url("../overlay/badges/muted.svg");
+    property <image> deafened-icon: @image-url("../overlay/badges/deafened.svg");
+    property <[string]> corners: [@tr("Arriba a la izquierda"), @tr("Arriba a la derecha"), @tr("Abajo a la izquierda"), @tr("Abajo a la derecha")];
+
+    HorizontalLayout {
+        BadgeColumn {
+            first: true;
+            title: @tr("Silenciado");
+            description: @tr("Cuando alguien apaga su micrófono.");
+            icon: root.muted-icon;
+            badge: root.muted;
+            person: root.person;
+            corner: root.corner;
+            size: root.size;
+            set-kind(kind) => { root.set-kind(false, kind); }
+            set-text(text) => { root.set-text(false, text); }
+            pick-image => { root.pick-image(false); }
+        }
+        BadgeColumn {
+            title: @tr("Ensordecido");
+            description: @tr("Cuando alguien apaga su audio. Reemplaza al de silenciado.");
+            icon: root.deafened-icon;
+            badge: root.deafened;
+            person: root.person;
+            corner: root.corner;
+            size: root.size;
+            set-kind(kind) => { root.set-kind(true, kind); }
+            set-text(text) => { root.set-text(true, text); }
+            pick-image => { root.pick-image(true); }
+        }
+        DrawerColumn {
+            HorizontalLayout {
+                spacing: 20px;
+                Rectangle {
+                    width: min(200px, root.width * 0.155);
+                    height: self.width;
+                    border-radius: Theme.radius;
+                    background: Theme.screen;
+                    BadgePicture {
+                        width: parent.width - 76px;
+                        height: self.width;
+                        // Without a badge for muted people, the other one shows the place.
+                        property <bool> use-deafened: root.muted.kind == BadgeKind.hidden;
+                        badge: self.use-deafened ? root.deafened : root.muted;
+                        icon: self.use-deafened ? root.deafened-icon : root.muted-icon;
+                        person: root.person;
+                        corner: root.corner;
+                        size: root.size;
+                    }
+                    for name[index] in root.corners: Choice {
+                        x: mod(index, 2) == 0 ? 6px : parent.width - self.width - 6px;
+                        y: index < 2 ? 6px : parent.height - self.height - 6px;
+                        width: 28px;
+                        height: 28px;
+                        label: name;
+                        selected: root.corner == index;
+                        clicked => { root.set-corner(index); }
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: start;
+                    spacing: 10px;
+                    Heading {
+                        text: @tr("Lugar y tamaño");
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: @tr("Pulsa una esquina para mover los iconos.");
+                        color: Theme.muted;
+                        wrap: word-wrap;
+                    }
+                    ValueSlider {
+                        label: @tr("Tamaño");
+                        unit: " %";
+                        minimum: 10;
+                        maximum: 100;
+                        step: 2;
+                        value: root.size;
+                        changed(value) => { root.set-size(value); }
+                    }
+                }
+            }
+        }
+    }
+}

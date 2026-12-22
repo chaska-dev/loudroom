@@ -1,0 +1,166 @@
+// Drawer with the place of everyone on the screen.
+import { Theme } from "theme.slint";
+import { DesignItem, RowItem } from "person.slint";
+import { ActionButton, Choice, Heading, Label, Segments, Toggle, ValueSlider } from "widgets.slint";
+import { Drawer, DrawerColumn, DrawerMessage } from "drawer.slint";
+
+export component PlacementDrawer inherits Drawer {
+    in property <RowItem> settings;
+    in property <bool> free-layout;
+    in property <bool> placed-by-scene;
+    in property <DesignItem> scene;
+    // Without the preview there is nowhere to drag people.
+    in property <bool> preview;
+    callback changed(RowItem);
+    callback open-preview();
+    callback set-free-layout(bool);
+    callback remove-scene();
+
+    // From left to right, and then from top to bottom.
+    property <[string]> places: [
+        @tr("Arriba a la izquierda"), @tr("Arriba en el centro"), @tr("Arriba a la derecha"),
+        @tr("En medio a la izquierda"), @tr("En el centro"), @tr("En medio a la derecha"),
+        @tr("Abajo a la izquierda"), @tr("Abajo en el centro"), @tr("Abajo a la derecha"),
+    ];
+
+    pure function name-of(horizontal: int, vertical: int) -> string {
+        root.places[vertical * 3 + horizontal]
+    }
+
+    function send(horizontal: int, vertical: int, is-column: bool, reversed: bool, gap: int, margin: int) {
+        root.changed({
+            horizontal: horizontal,
+            vertical: vertical,
+            is-column: is-column,
+            reversed: reversed,
+            gap: gap,
+            margin: margin,
+        });
+    }
+
+    if root.placed-by-scene: DrawerMessage {
+        text: @tr("El diseño {} coloca a las personas.", root.scene.name);
+        ActionButton {
+            text: @tr("Quitar el diseño");
+            clicked => { root.remove-scene(); }
+        }
+    }
+
+    if !root.placed-by-scene: HorizontalLayout {
+        DrawerColumn {
+            first: true;
+            Heading { text: @tr("Modo"); }
+            Segments {
+                options: [@tr("En fila"), @tr("Libre")];
+                current: root.free-layout ? 1 : 0;
+                selected(index) => { root.set-free-layout(index == 1); }
+            }
+            Text {
+                text: root.free-layout ? @tr("Arrastra a cada persona en la vista previa. Con la esquina cambias su tamaño. Para colocar a quien no está, activa Gente de ejemplo.") : @tr("Se ordenan solas. Si no caben, siguen en otra línea.");
+                color: Theme.muted;
+                wrap: word-wrap;
+            }
+            if root.free-layout && !root.preview: HorizontalLayout {
+                alignment: start;
+                ActionButton {
+                    text: @tr("Abrir la vista previa");
+                    clicked => { root.open-preview(); }
+                }
+            }
+        }
+
+        // Keeps the first column as narrow as in a row.
+        if root.free-layout: DrawerColumn {
+            first: true;
+            horizontal-stretch: 2.5;
+        }
+
+        if !root.free-layout: DrawerColumn {
+            horizontal-stretch: 1.2;
+            Heading { text: root.name-of(root.settings.horizontal, root.settings.vertical); }
+            // Shaped like the screen, so each cell is the place it stands for.
+            grid := Rectangle {
+                property <length> cell-width: (self.width - 12px) / 3;
+                property <length> cell-height: (self.height - 12px) / 3;
+                height: 176px;
+                for index in 9: Choice {
+                    property <int> horizontal: mod(index, 3);
+                    property <int> vertical: floor(index / 3);
+                    x: self.horizontal * (grid.cell-width + 6px);
+                    y: self.vertical * (grid.cell-height + 6px);
+                    width: grid.cell-width;
+                    height: grid.cell-height;
+                    label: root.name-of(self.horizontal, self.vertical);
+                    fill: self.has-hover || self.selected ? Theme.raised : Theme.background;
+                    selected: root.settings.horizontal == self.horizontal && root.settings.vertical == self.vertical;
+                    clicked => {
+                        root.send(self.horizontal, self.vertical, root.settings.is-column, root.settings.reversed, root.settings.gap, root.settings.margin);
+                    }
+                    // Three people, placed as they would be there.
+                    for person in 3: Rectangle {
+                        property <length> main-size: 26px;
+                        property <length> along: person * 9px;
+                        x: root.settings.is-column
+                            ? 9px + (parent.width - 18px - self.width) * horizontal / 2
+                            : 9px + (parent.width - 18px - self.main-size) * horizontal / 2 + self.along;
+                        y: root.settings.is-column
+                            ? 8px + (parent.height - 16px - self.main-size) * vertical / 2 + self.along
+                            : 8px + (parent.height - 16px - self.height) * vertical / 2;
+                        width: 8px;
+                        height: 8px;
+                        border-radius: 4px;
+                        background: parent.selected ? Theme.accent : Theme.outline;
+                    }
+                }
+            }
+        }
+
+        if !root.free-layout: DrawerColumn {
+            Heading { text: @tr("Dirección"); }
+            Segments {
+                options: [@tr("Horizontal"), @tr("Vertical")];
+                current: root.settings.is-column ? 1 : 0;
+                selected(index) => {
+                    root.send(root.settings.horizontal, root.settings.vertical, index == 1, root.settings.reversed, root.settings.gap, root.settings.margin);
+                }
+            }
+            Toggle {
+                label: @tr("Invertir el orden");
+                checked: root.settings.reversed;
+                toggled(value) => {
+                    root.send(root.settings.horizontal, root.settings.vertical, root.settings.is-column, value, root.settings.gap, root.settings.margin);
+                }
+            }
+            Label {
+                text: @tr("El orden y el tamaño de cada persona se cambian en Personas.");
+                wrap: word-wrap;
+            }
+        }
+
+        if !root.free-layout: DrawerColumn {
+            Heading { text: @tr("Espacio"); }
+            ValueSlider {
+                label: @tr("Separación");
+                unit: " px";
+                minimum: -100;
+                maximum: 200;
+                step: 5;
+                value: root.settings.gap;
+                changed(value) => {
+                    root.send(root.settings.horizontal, root.settings.vertical, root.settings.is-column, root.settings.reversed, value, root.settings.margin);
+                }
+            }
+            ValueSlider {
+                label: @tr("Distancia al borde");
+                unit: " px";
+                minimum: 0;
+                maximum: 300;
+                step: 5;
+                value: root.settings.margin;
+                changed(value) => {
+                    root.send(root.settings.horizontal, root.settings.vertical, root.settings.is-column, root.settings.reversed, root.settings.gap, value);
+                }
+            }
+        }
+    }
+}

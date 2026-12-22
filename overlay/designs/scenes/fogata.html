@@ -1,0 +1,97 @@
+<style>
+  .ground {
+    position: absolute;
+    left: 50%;
+    bottom: -9vh;
+    width: 150vh;
+    height: 26vh;
+    border-radius: 50%;
+    background: radial-gradient(#5b7a45, #37502f 55%, #22341f);
+    transform: translateX(-50%);
+  }
+  .glow {
+    position: absolute;
+    left: 50%;
+    bottom: -14vh;
+    width: 120vh;
+    height: 70vh;
+    background: radial-gradient(closest-side, #ffb34766, #ff8a2a22 55%, transparent);
+    transform: translateX(-50%);
+    animation: flicker 1.7s ease-in-out infinite alternate;
+  }
+  .seats {
+    position: absolute;
+    bottom: 9vh;
+    width: 54vh;
+    height: 38vh;
+  }
+  .left { right: calc(50% + 14vh); }
+  .right { left: calc(50% + 14vh); }
+  .log {
+    position: absolute;
+    bottom: 5.5vh;
+    width: 50vh;
+    height: 6vh;
+    border-radius: 3vh;
+    background: linear-gradient(#9a6a43, #5f3d26);
+    box-shadow: inset 0 -1vh 0 #0003;
+  }
+  .log.left { right: calc(50% + 16vh); }
+  .log.right { left: calc(50% + 16vh); }
+  .fire {
+    position: absolute;
+    left: 50%;
+    bottom: 5vh;
+    width: 22vh;
+    height: 30vh;
+    transform: translateX(-50%);
+  }
+  .flame {
+    position: absolute;
+    bottom: 3vh;
+    left: 50%;
+    border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%;
+    transform-origin: bottom;
+    animation: burn 0.7s ease-in-out infinite alternate;
+  }
+  .outer { width: 15vh; height: 24vh; margin-left: -7.5vh; background: #ff6a2b; }
+  .middle { width: 10.5vh; height: 17vh; margin-left: -5.25vh; background: #ffa530; animation-duration: 0.55s; }
+  .inner { width: 6vh; height: 10vh; margin-left: -3vh; background: #ffe37a; animation-duration: 0.42s; }
+  .wood {
+    position: absolute;
+    bottom: 1vh;
+    left: 0;
+    width: 22vh;
+    height: 4.4vh;
+    border-radius: 2.2vh;
+    background: #6b442b;
+    transform: rotate(12deg);
+  }
+  .wood + .wood { background: #7d5133; transform: rotate(-12deg); }
+
+  /* The fire grows while someone is speaking. */
+  .flames { transform-origin: 50% 90%; transition: transform 350ms ease-out; position: absolute; inset: 0; }
+  body:has(.speaking) .flames { transform: scale(1.22); }
+
+  @keyframes burn {
+    from { transform: scale(1, 0.94) skewX(-3deg); }
+    to { transform: scale(0.93, 1.07) skewX(4deg); }
+  }
+  @keyframes flicker { from { opacity: 0.75; } to { opacity: 1; } }
+</style>
+
+<div class="ground"></div>
+<div class="glow"></div>
+<div class="log left"></div>
+<div class="log right"></div>
+<div class="seats left" data-people></div>
+<div class="seats right" data-people></div>
+<div class="fire">
+  <div class="flames">
+    <div class="flame outer"></div>
+    <div class="flame middle"></div>
+    <div class="flame inner"></div>
+  </div>
+  <div class="wood"></div>
+  <div class="wood"></div>
+</div>

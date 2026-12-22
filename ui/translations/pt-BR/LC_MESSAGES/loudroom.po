@@ -1,0 +1,422 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Nada"
+msgstr "Nada"
+
+msgid "Icono"
+msgstr "Ícone"
+
+msgid "Símbolo"
+msgstr "Símbolo"
+
+msgid "Imagen"
+msgstr "Imagem"
+
+msgid "Un emoji o un texto corto"
+msgstr "Um emoji ou um texto curto"
+
+msgid "Cambiar imagen..."
+msgstr "Trocar imagem..."
+
+msgid "Arriba a la izquierda"
+msgstr "Em cima à esquerda"
+
+msgid "Arriba a la derecha"
+msgstr "Em cima à direita"
+
+msgid "Abajo a la izquierda"
+msgstr "Embaixo à esquerda"
+
+msgid "Abajo a la derecha"
+msgstr "Embaixo à direita"
+
+msgid "Silenciado"
+msgstr "Mutado"
+
+msgid "Cuando alguien apaga su micrófono."
+msgstr "Quando alguém desliga o microfone."
+
+msgid "Ensordecido"
+msgstr "Ensurdecido"
+
+msgid "Cuando alguien apaga su audio. Reemplaza al de silenciado."
+msgstr "Quando alguém desliga o áudio. Substitui o de mutado."
+
+msgid "Lugar y tamaño"
+msgstr "Lugar e tamanho"
+
+msgid "Pulsa una esquina para mover los iconos."
+msgstr "Clique em um canto para mover os ícones."
+
+msgid "Tamaño"
+msgstr "Tamanho"
+
+msgid "En uso"
+msgstr "Em uso"
+
+msgid "Ver el código de {}"
+msgstr "Ver o código de {}"
+
+msgid "Crear"
+msgstr "Criar"
+
+msgid "Importar"
+msgstr "Importar"
+
+msgid "Guía copiada"
+msgstr "Guia copiado"
+
+msgid "Copiar guía para IA"
+msgstr "Copiar guia para IA"
+
+msgid "Volver"
+msgstr "Voltar"
+
+msgid "Nombre"
+msgstr "Nome"
+
+msgid "¿Eliminar? No se puede deshacer"
+msgstr "Excluir? Não dá para desfazer"
+
+msgid "Eliminar"
+msgstr "Excluir"
+
+msgid "Guardar y usar"
+msgstr "Salvar e usar"
+
+msgid "Guardado"
+msgstr "Salvo"
+
+msgid "Este diseño es muy grande para editarlo aquí. Edita el archivo original y vuelve a importarlo."
+msgstr "Este design é grande demais para editar aqui. Edite o arquivo original e importe-o de novo."
+
+msgid "Actualizar"
+msgstr "Atualizar"
+
+msgid "Vista previa"
+msgstr "Prévia"
+
+msgid "Las personas entran en los elementos con data-people. Sin internet: las imágenes van dentro del HTML. La guía para IA explica todo lo que puedes usar."
+msgstr "As pessoas entram nos elementos com data-people. Sem internet: as imagens vão dentro do HTML. O guia para IA explica tudo o que você pode usar."
+
+msgid "Dibuja a una persona dentro de template data-person y la app la repite para cada una. Usa var(--color) para su color y .speaking para cuando habla."
+msgstr "Desenhe uma pessoa dentro de template data-person e o app a repete para cada uma. Use var(--color) para a cor e .speaking para quando ela fala."
+
+msgid "Dibuja a una persona con HTML y CSS. Usa var(--color) para su color y .speaking para cuando habla. La guía para IA explica todo lo que puedes usar."
+msgstr "Desenhe uma pessoa com HTML e CSS. Use var(--color) para a cor e .speaking para quando ela fala. O guia para IA explica tudo o que você pode usar."
+
+msgid "El lugar donde aparece tu gente. Al elegir una, todos entran solos."
+msgstr "O lugar onde as pessoas aparecem. Ao escolher uma, todos entram sozinhos."
+
+msgid "Sirve para todos. En Personas puedes darle otro a alguien."
+msgstr "Vale para todos. Em Pessoas você pode dar outro a alguém."
+
+msgid "Personas"
+msgstr "Pessoas"
+
+msgid "Colocación"
+msgstr "Posição"
+
+msgid "Escenas"
+msgstr "Cenas"
+
+msgid "Aspectos"
+msgstr "Visuais"
+
+msgid "Conjuntos"
+msgstr "Conjuntos"
+
+msgid "Iconos"
+msgstr "Ícones"
+
+msgid "Ajustes"
+msgstr "Ajustes"
+
+msgid "Cerrar aviso"
+msgstr "Fechar aviso"
+
+msgid "Oculto"
+msgstr "Oculto"
+
+msgid "Hablando"
+msgstr "Falando"
+
+msgid "En el canal"
+msgstr "No canal"
+
+msgid "Ausente"
+msgstr "Ausente"
+
+msgid "Cambiar la imagen: {}"
+msgstr "Trocar a imagem: {}"
+
+msgid "Aún no hay nadie. Entra a un canal de voz y las personas aparecerán aquí."
+msgstr "Ainda não há ninguém. Entre em um canal de voz e as pessoas vão aparecer aqui."
+
+msgid "Elige a una persona"
+msgstr "Escolha uma pessoa"
+
+msgid "Aquí cambias su aspecto, su color y su tamaño. También puedes pulsarla en el lienzo."
+msgstr "Aqui você muda o visual, a cor e o tamanho. Também pode clicar na pessoa na tela."
+
+msgid "Probar voz"
+msgstr "Testar voz"
+
+msgid "Común"
+msgstr "Comum"
+
+msgid "Color"
+msgstr "Cor"
+
+msgid "Sus imágenes"
+msgstr "Imagens"
+
+msgid "Quitar la imagen al hablar"
+msgstr "Remover a imagem ao falar"
+
+msgid "Callado"
+msgstr "Em silêncio"
+
+msgid "Propia"
+msgstr "Própria"
+
+msgid "Muñeco"
+msgstr "Boneco"
+
+msgid "Pulsa una para cambiarla. Hasta 10 MB."
+msgstr "Clique para trocar. Até 10 MB."
+
+msgid "En pantalla"
+msgstr "Na tela"
+
+msgid "Mover antes"
+msgstr "Mover para antes"
+
+msgid "Mover después"
+msgstr "Mover para depois"
+
+msgid "Saltar al hablar"
+msgstr "Pular ao falar"
+
+msgid "Gris hasta que habla"
+msgstr "Cinza até falar"
+
+msgid "Mirar al otro lado"
+msgstr "Virar para o outro lado"
+
+msgid "Ocultar del overlay"
+msgstr "Ocultar do overlay"
+
+msgid "Arriba en el centro"
+msgstr "Em cima no centro"
+
+msgid "En medio a la izquierda"
+msgstr "No meio à esquerda"
+
+msgid "En el centro"
+msgstr "No centro"
+
+msgid "En medio a la derecha"
+msgstr "No meio à direita"
+
+msgid "Abajo en el centro"
+msgstr "Embaixo no centro"
+
+msgid "Modo"
+msgstr "Modo"
+
+msgid "En fila"
+msgstr "Em fila"
+
+msgid "Libre"
+msgstr "Livre"
+
+msgid "Se ordenan solas. Si no caben, siguen en otra línea."
+msgstr "Elas se organizam sozinhas. Se não couberem, continuam em outra linha."
+
+msgid "Dirección"
+msgstr "Direção"
+
+msgid "Horizontal"
+msgstr "Horizontal"
+
+msgid "Vertical"
+msgstr "Vertical"
+
+msgid "Invertir el orden"
+msgstr "Inverter a ordem"
+
+msgid "El orden y el tamaño de cada persona se cambian en Personas."
+msgstr "A ordem e o tamanho de cada pessoa são alterados em Pessoas."
+
+msgid "Espacio"
+msgstr "Espaço"
+
+msgid "Separación"
+msgstr "Espaçamento"
+
+msgid "Distancia al borde"
+msgstr "Distância da borda"
+
+msgid "De tu canal de voz a tu stream"
+msgstr "Do seu canal de voz para a sua live"
+
+msgid "Guardado. Escribe otro para cambiarlo"
+msgstr "Salvo. Digite outro para trocar"
+
+msgid "Guardar y conectar"
+msgstr "Salvar e conectar"
+
+msgid "Reconectar"
+msgstr "Reconectar"
+
+msgid "En discord.com/developers/applications crea una app. En OAuth2 agrega la redirección http://localhost y copia aquí sus datos. El secret se guarda en el Administrador de credenciales de Windows."
+msgstr "Crie um app em discord.com/developers/applications. Em OAuth2 adicione o redirecionamento http://localhost e copie os dados aqui. O secret fica no Gerenciador de Credenciais do Windows."
+
+msgid "1 persona en la lista"
+msgstr "1 pessoa na lista"
+
+msgid "{} personas en la lista"
+msgstr "{} pessoas na lista"
+
+msgid "Tema del panel"
+msgstr "Tema do painel"
+
+msgid "Negro"
+msgstr "Preto"
+
+msgid "Claro"
+msgstr "Claro"
+
+msgid "Rojizo"
+msgstr "Avermelhado"
+
+msgid "Idioma"
+msgstr "Idioma"
+
+msgid "Iniciar con Windows"
+msgstr "Iniciar com o Windows"
+
+msgid "Novedades"
+msgstr "Novidades"
+
+msgid "Overlay listo en {} × {}"
+msgstr "Overlay pronto em {} × {}"
+
+msgid "URL del overlay"
+msgstr "URL do overlay"
+
+msgid "URL copiada"
+msgstr "URL copiada"
+
+msgid "Copiar la URL"
+msgstr "Copiar a URL"
+
+msgid "Ancho y alto de la escena"
+msgstr "Largura e altura da cena"
+
+msgid "Aplicar"
+msgstr "Aplicar"
+
+msgid "Abrir panel"
+msgstr "Abrir painel"
+
+msgid "Salir"
+msgstr "Sair"
+
+msgid "Minimizar"
+msgstr "Minimizar"
+
+msgid "Restaurar"
+msgstr "Restaurar"
+
+msgid "Maximizar"
+msgstr "Maximizar"
+
+msgid "Cerrar"
+msgstr "Fechar"
+
+msgid "El diseño {} coloca a las personas."
+msgstr "O design {} posiciona as pessoas."
+
+msgid "Quitar el diseño"
+msgstr "Tirar o design"
+
+msgid "Escena y aspecto en uno. En Personas puedes darle otro aspecto a alguien."
+msgstr "Cena e visual em um. Em Pessoas você pode dar outro visual a alguém."
+
+msgid "Crear diseños con una IA"
+msgstr "Criar designs com uma IA"
+
+msgid "Pégala en tu IA y pídele lo que quieras. Después importa el HTML que te dé."
+msgstr "Cole na sua IA e peça o que quiser. Depois importe o HTML que ela der."
+
+msgid "Hecho con"
+msgstr "Feito com"
+
+msgid "amor"
+msgstr "amor"
+
+msgid "por"
+msgstr "por"
+
+msgid "Chaska en GitHub"
+msgstr "Chaska no GitHub"
+
+msgid "En canal"
+msgstr "No canal"
+
+msgid "Guardados"
+msgstr "Salvos"
+
+msgid "Aquí quedan quienes salen del canal, con su color y sus imágenes."
+msgstr "Quem sai do canal fica aqui, com sua cor e suas imagens."
+
+msgid "No hay nadie en el canal. En Guardados configuras a quienes ya viste."
+msgstr "Não há ninguém no canal. Em Salvos você configura quem já viu."
+
+msgid "¿Eliminar?"
+msgstr "Excluir?"
+
+msgid "Eliminar de guardados"
+msgstr "Excluir dos salvos"
+
+msgid "Quitar el conjunto"
+msgstr "Tirar o conjunto"
+
+msgid "El conjunto {} ya trae su escena."
+msgstr "O conjunto {} já traz sua cena."
+
+msgid "El conjunto {} ya trae su aspecto. En Personas puedes darle otro a alguien."
+msgstr "O conjunto {} já traz seu visual. Em Pessoas você pode dar outro a alguém."
+
+msgid "Abriendo la vista previa…"
+msgstr "Abrindo a prévia…"
+
+msgid "Gente de ejemplo"
+msgstr "Pessoas de exemplo"
+
+msgid "Abrir la vista previa"
+msgstr "Abrir a prévia"
+
+msgid "Arrastra a cada persona en la vista previa. Con la esquina cambias su tamaño. Para colocar a quien no está, activa Gente de ejemplo."
+msgstr "Arraste cada pessoa na prévia. O canto muda o tamanho. Para posicionar quem não está, ative Pessoas de exemplo."
+
+msgid "Cuadros por segundo"
+msgstr "Quadros por segundo"
+
+msgid "Vista previa desactivada"
+msgstr "Prévia desativada"
+
+msgid "No está afiliada a Discord."
+msgstr "Não é afiliado ao Discord."
+
+msgid "En OBS, agrega una fuente Navegador con esta URL y este tamaño."
+msgstr "No OBS, adicione uma fonte Navegador com esta URL e este tamanho."
+
+msgid "Con 30, las animaciones se ven fluidas y tu PC trabaja menos."
+msgstr "Com 30, as animações ficam fluidas e seu PC trabalha menos."

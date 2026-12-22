@@ -1,0 +1,17 @@
+.jumping .motion {
+  animation: jump 420ms infinite;
+  transform-origin: bottom;
+}
+
+@keyframes jump {
+  0%,
+  100% {
+    transform: scale(1.06, 0.92);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+
+  45% {
+    transform: translateY(-14%) scale(0.97, 1.04);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3);
+  }
+}

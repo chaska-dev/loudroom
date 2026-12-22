@@ -1,0 +1,60 @@
+// Pieces shared by the drawer that opens under the stage.
+import { Theme } from "theme.slint";
+
+// Settings sit side by side here, so everything fits without scrolling.
+export component Drawer inherits Rectangle {
+    vertical-stretch: 1;
+    background: Theme.surface;
+    clip: true;
+    @children
+    Rectangle {
+        y: 0;
+        height: 1px;
+        background: Theme.line;
+    }
+}
+
+// A column of the drawer. All but the first one have a line on their left.
+export component DrawerColumn inherits Rectangle {
+    in property <bool> first;
+    // Without a minimum, columns with the same stretch have the same width.
+    min-width: 0px;
+    preferred-width: 0px;
+    horizontal-stretch: 1;
+
+    VerticalLayout {
+        padding: 16px;
+        padding-left: 20px;
+        padding-right: 20px;
+        spacing: 10px;
+        alignment: start;
+        @children
+    }
+    Rectangle {
+        visible: !root.first;
+        x: 0;
+        width: 1px;
+        background: Theme.line;
+    }
+}
+
+// Explains why a page has nothing to change, with the way out in its children.
+export component DrawerMessage {
+    in property <string> text;
+    HorizontalLayout {
+        padding: 24px;
+        spacing: 16px;
+        alignment: center;
+        VerticalLayout {
+            alignment: center;
+            Text {
+                text: root.text;
+                color: Theme.text;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            @children
+        }
+    }
+}
