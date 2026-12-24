@@ -1,0 +1,48 @@
+<!-- What can be changed for each person in Personas. "colors" gives each one a different color. -->
+<script type="application/json" data-options>
+[
+  { "id": "skin", "name": "Piel", "type": "color", "colors": ["#f2c9a1", "#c98f63", "#7a4a2f"] },
+  { "id": "hat", "name": "Sombrero", "type": "choice", "choices": [
+    { "id": "none", "name": "Sin sombrero" },
+    { "id": "top", "name": "De copa" }
+  ] }
+]
+</script>
+
+<script data-character>
+  // Runs once for each person. Feet at y = 0, head below y = 1, and it looks toward +Z.
+  loudroom.character(({ THREE, root, color, options, random }) => {
+    const add = (geometry, paint, x, y, z, parent = root) => {
+      const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ roughness: 0.6 }));
+      // These colors change by themselves when the user picks another one.
+      mesh.material.color = paint;
+      mesh.position.set(x, y, z);
+      parent.add(mesh);
+      return mesh;
+    };
+    const dark = new THREE.Color('#22182c');
+    const ball = new THREE.SphereGeometry(1, 32, 24);
+
+    add(new THREE.CapsuleGeometry(0.2, 0.16, 8, 24), color, 0, 0.28, 0);
+    const head = new THREE.Group();
+    head.position.y = 0.5;
+    root.add(head);
+    add(ball, options.skin, 0, 0.16, 0, head).scale.setScalar(0.24);
+    for (const x of [-0.08, 0.08]) add(ball, dark, x, 0.2, 0.21, head).scale.setScalar(0.03);
+    const mouth = add(ball, dark, 0, 0.1, 0.215, head);
+    if (options.hat === 'top') {
+      add(new THREE.CylinderGeometry(0.26, 0.26, 0.02, 32), dark, 0, 0.34, 0, head);
+      add(new THREE.CylinderGeometry(0.15, 0.15, 0.14, 32), dark, 0, 0.41, 0, head);
+    }
+
+    // Runs in every frame. "voice" goes smoothly from 0, silent, to 1, speaking.
+    return {
+      update({ time, voice, muted }) {
+        const wave = Math.sin(time * 14 + random * 6);
+        root.position.y = Math.abs(wave) * 0.06 * voice;
+        head.rotation.set(muted ? 0.35 : 0, Math.sin(time * 0.8 + random * 6) * 0.2, wave * 0.08 * voice);
+        mouth.scale.set(0.05, 0.008 + (0.5 + wave / 2) * 0.04 * voice, 0.02);
+      },
+    };
+  });
+</script>

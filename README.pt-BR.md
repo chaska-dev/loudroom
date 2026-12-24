@@ -100,13 +100,18 @@ bandeja.
 
 ## Recursos
 
-- **Foto do Discord por padrão**, ou seu próprio PNG, GIF ou WebP para cada pessoa, com outra
-  imagem para quando ela fala.
+- **Foto do Discord por padrão**, ou seu próprio PNG, GIF ou WebP para cada pessoa, com outras
+  imagens para quando ela fala, está mutada ou ensurdecida.
 - **Conjuntos:** uma cena e um visual em um só arquivo, que você cria ou importa. Você ainda
   pode dar outro visual a alguém.
 - **Cenas e visuais**: um lugar para todos e um desenho para cada
   pessoa. Qualquer visual funciona em qualquer cena.
-- **Uma cor para cada pessoa**, salva para ser sempre a mesma.
+- **Personagens 3D** feitos com Three.js. Cada pessoa tem os seus: pele, cabelo, roupa e
+  acessórios, à mão ou de forma aleatória.
+- **Seus próprios modelos do Blender:** importe um `.glb` para todos ou para uma só pessoa, e
+  mude suas cores, peças e animações.
+- **Uma cor exata para cada pessoa**, com um seletor ou o código hexadecimal, salva para ser
+  sempre a mesma.
 - **Fila automática:** nove posições, horizontal ou vertical, ordem invertida, espaçamento e
   margem. Ou arraste cada pessoa para onde quiser.
 - **Ícones para quem está mutado ou ensurdecido:** os incluídos, um símbolo ou sua imagem.
@@ -126,6 +131,10 @@ Os conjuntos, as cenas e os visuais são arquivos HTML. Clique em **Criar** em q
 galeria para escrever um, ou em **Importar** para trazer um arquivo. **Copiar guia para IA**
 copia um guia que você pode colar em um agente de IA para pedir um design. O mesmo guia está em
 [`overlay/designs/AGENTS.md`](overlay/designs/AGENTS.md) (em inglês).
+
+Para um personagem 3D, clique em **Criar em 3D** em **Visuais**, ou importe um modelo `.glb` exportado
+do Blender sem compressão, de até 10 MB. O guia explica como nomear suas peças, cores e
+animações para que possam ser alteradas em **Pessoas**.
 
 Para mostrar seus designs no painel, o app tira uma captura deles com Edge, Chrome ou Brave, sem
 abrir uma janela. Se você não tiver nenhum, verá um ícone.
@@ -216,7 +225,8 @@ Feito com ❤️ por [chaska](https://github.com/chaska-dev).
 
 A interface é construída com [Slint] sob sua licença livre de royalties. Os títulos usam a
 [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), sob a
-[SIL Open Font License](ui/fonts/OFL.txt).
+[SIL Open Font License](ui/fonts/OFL.txt). Os personagens 3D usam [Three.js](https://threejs.org), sob a
+licença MIT.
 
 ## Licença
 

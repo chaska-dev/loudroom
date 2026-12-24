@@ -10,7 +10,7 @@ use tokio::{
 
 use crate::{
     capture::capture,
-    config::{Badges, Canvas, ConfigStore, Layout, Row, Theme, VoiceFlag},
+    config::{Badges, Canvas, ConfigStore, Layout, PersonConfig, Row, Theme, VoiceFlag},
     credentials::{self, AppCredentials},
     designs::{DesignKind, DesignStore, SavedDesign},
     i18n::{Language, tr},
@@ -66,6 +66,11 @@ pub enum Command {
         html: String,
     },
     ImportDesign(DesignKind, PathBuf),
+    /// A look for one person. Everyone else keeps theirs.
+    ImportLookFor {
+        person: String,
+        path: PathBuf,
+    },
     DeleteDesign(String),
     EditBadges(BadgeChange),
     ImportImage {
@@ -343,6 +348,17 @@ impl Core {
                 let saved = self.designs.import(kind, &path);
                 self.add_design(saved, None);
             }
+            Command::ImportLookFor { person, path } => {
+                match self.designs.import(DesignKind::Look, &path) {
+                    Ok(design) => {
+                        self.notice = None;
+                        self.capture(design.clone());
+                        self.scene.save_look_for(design, &person);
+                        self.schedule_save();
+                    }
+                    Err(reason) => self.notice = Some(reason),
+                }
+            }
             Command::DeleteDesign(id) => {
                 if self.scene.remove_design(&id) {
                     self.designs.delete(&id);
@@ -467,12 +483,7 @@ impl Core {
             // Choosing the avatar again retries a failed download.
             self.requested_avatars.clear();
         }
-        let old_images = self
-            .scene
-            .config()
-            .people
-            .get(id)
-            .map(|person| [person.idle_image.clone(), person.speaking_image.clone()]);
+        let old_images = self.scene.config().people.get(id).map(PersonConfig::images);
         if !self.scene.edit(id, change) {
             return;
         }
@@ -489,7 +500,7 @@ impl Core {
             self.requested_avatars.remove(&avatar.file);
             self.scene.set_cached_avatars(self.images.cached_avatars());
         }
-        self.delete_unused_images([person.idle_image, person.speaking_image]);
+        self.delete_unused_images(person.images());
         self.schedule_save();
     }
 

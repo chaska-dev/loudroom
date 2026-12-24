@@ -9,8 +9,10 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    color::Rgb,
     designs::{self, DesignKind, IMAGE_LOOK, SavedDesign},
     i18n::{Language, tr},
+    options::Values,
     voice::simulated,
 };
 
@@ -121,14 +123,21 @@ pub struct PersonConfig {
     pub name: String,
     /// Discord avatar hash.
     pub avatar: Option<String>,
-    /// Rotation in degrees applied to the base image.
+    /// Given when they appear for the first time.
     pub hue: u16,
+    /// Exact color chosen by the user, instead of the one of `hue`.
+    pub paint: Option<Rgb>,
     pub source: ImageSource,
     /// ID of their own look, or `IMAGE_LOOK`. `None` follows everyone else.
     pub look: Option<String>,
     /// File names inside the custom images directory.
     pub idle_image: Option<String>,
     pub speaking_image: Option<String>,
+    /// Without these, their usual image is shown with an icon.
+    pub muted_image: Option<String>,
+    pub deafened_image: Option<String>,
+    /// What was changed in each look, by its ID.
+    pub options: BTreeMap<String, Values>,
     pub jump: bool,
     pub color: bool,
     pub mirror: bool,
@@ -291,10 +300,14 @@ impl Default for PersonConfig {
             name: String::new(),
             avatar: None,
             hue: 0,
+            paint: None,
             source: ImageSource::Avatar,
             look: None,
             idle_image: None,
             speaking_image: None,
+            muted_image: None,
+            deafened_image: None,
+            options: BTreeMap::new(),
             jump: true,
             color: true,
             mirror: false,
@@ -303,6 +316,22 @@ impl Default for PersonConfig {
             place: None,
             size: DEFAULT_SIZE,
         }
+    }
+}
+
+impl PersonConfig {
+    pub fn tint(&self) -> Rgb {
+        self.paint.unwrap_or_else(|| Rgb::from_hue(self.hue))
+    }
+
+    pub fn images(&self) -> [Option<String>; 4] {
+        [
+            &self.idle_image,
+            &self.speaking_image,
+            &self.muted_image,
+            &self.deafened_image,
+        ]
+        .map(Clone::clone)
     }
 }
 

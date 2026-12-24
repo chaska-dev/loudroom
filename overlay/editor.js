@@ -7,7 +7,10 @@
 const SAMPLE_PREFIX = 'sample-';
 const SIZE_RANGE = [40, 2000];
 
-/** Returns `update(scene)` and `fit({ left, top, scale })`, the place of the scene in the page. */
+/**
+ * Returns `update(scene)`, `fit({ left, top, scale })`, the place of the scene in the page, and
+ * `drawn()`, for when the first picture is complete.
+ */
 export async function createEditor({ empty, samples }) {
   await loadStylesheet();
   const layer = Object.assign(document.createElement('div'), { id: 'editor' });
@@ -24,6 +27,7 @@ export async function createEditor({ empty, samples }) {
   let panel = { selected: '', placedByDesign: false };
   /** What the pointer is changing. It wins over what the app says. */
   let drag;
+  let isDrawn = false;
 
   addEventListener('panel', ({ detail }) => {
     panel = detail;
@@ -126,6 +130,10 @@ export async function createEditor({ empty, samples }) {
     fit(next) {
       view = next;
       draw();
+    },
+    drawn() {
+      if (!isDrawn) post({ type: 'drawn' });
+      isDrawn = true;
     },
   };
 }

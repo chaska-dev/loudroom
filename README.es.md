@@ -99,13 +99,18 @@ Deja Loudroom abierta mientras transmites. Si cierras su ventana, sigue en la ba
 
 ## Características
 
-- **Foto de Discord por defecto**, o tu propio PNG, GIF o WebP para cada persona, con otra
-  imagen para cuando habla.
+- **Foto de Discord por defecto**, o tu propio PNG, GIF o WebP para cada persona, con otras
+  imágenes para cuando habla, está en silencio o ensordecida.
 - **Conjuntos:** una escena y un aspecto en un solo archivo, que creas o importas. Igual puedes
   darle otro aspecto a alguien.
 - **Escenas y aspectos:** un lugar para todos y un dibujo para cada persona. Cualquier aspecto
   sirve en cualquier escena.
-- **Un color para cada persona**, guardado para que siempre sea el mismo.
+- **Personajes 3D** hechos con Three.js. Cada persona tiene los suyos: piel, pelo, ropa y
+  accesorios, a mano o al azar.
+- **Tus propios modelos de Blender:** importa un `.glb` para todos o para una sola persona, y
+  cambia sus colores, piezas y animaciones.
+- **Un color exacto para cada persona**, con un selector o su código hexadecimal, guardado para
+  que siempre sea el mismo.
 - **Fila automática:** nueve posiciones, horizontal o vertical, orden invertido, separación y
   margen. O arrastra a cada persona adonde quieras.
 - **Iconos para silenciados y ensordecidos:** los incluidos, un símbolo o tu propia imagen.
@@ -125,6 +130,10 @@ Los conjuntos, las escenas y los aspectos son archivos HTML. Pulsa **Crear** en 
 galería para escribir uno, o **Importar** para traer un archivo. **Copiar guía para IA** copia
 una guía que puedes pegarle a un agente de IA para pedirle un diseño. La misma guía está en
 [`overlay/designs/AGENTS.md`](overlay/designs/AGENTS.md) (en inglés).
+
+Para un personaje 3D, pulsa **Crear en 3D** en **Aspectos**, o importa un modelo `.glb` exportado de
+Blender sin compresión, de hasta 10 MB. La guía explica cómo nombrar sus piezas, colores y
+animaciones para que se puedan cambiar en **Personas**.
 
 Para mostrar tus diseños en el panel, la app les saca una captura con Edge, Chrome o Brave, sin
 abrir una ventana. Si no tienes ninguno, verás un icono.
@@ -215,7 +224,8 @@ Hecho con ❤️ por [chaska](https://github.com/chaska-dev).
 
 La interfaz está hecha con [Slint] bajo su licencia libre de regalías. Los títulos usan
 [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), con licencia
-[SIL Open Font License](ui/fonts/OFL.txt).
+[SIL Open Font License](ui/fonts/OFL.txt). Los personajes 3D usan [Three.js](https://threejs.org), con
+licencia MIT.
 
 ## Licencia
 

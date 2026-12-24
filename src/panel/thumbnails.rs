@@ -6,6 +6,7 @@ use image::RgbaImage;
 use slint::{Rgba8Pixel, SharedPixelBuffer};
 
 use crate::{
+    color::Rgb,
     designs::{self, DesignKind, DesignStore, SavedDesign},
     images::{self, ImageRef, ImageStore},
     scene::PanelPerson,
@@ -30,6 +31,8 @@ pub struct Portraits {
     /// Same as in the overlay.
     pub silent: Thumbnail,
     pub speaking: Thumbnail,
+    pub muted: Thumbnail,
+    pub deafened: Thumbnail,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -44,7 +47,8 @@ enum Picture {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct Look {
     picture: Picture,
-    hue: u16,
+    /// The color of the picture, and the one that takes its place.
+    tint: Option<(Rgb, Rgb)>,
     mirror: bool,
     gray: bool,
 }
@@ -82,11 +86,14 @@ impl ThumbnailCache {
         let portraits = people
             .iter()
             .map(|person| {
-                let [normal, silent, speaking] = looks(person, designs).map(&mut take);
+                let [normal, silent, speaking, muted, deafened] =
+                    looks(person, designs).map(&mut take);
                 Portraits {
                     normal,
                     silent,
                     speaking,
+                    muted,
+                    deafened,
                 }
             })
             .collect();
@@ -94,7 +101,7 @@ impl ThumbnailCache {
             file.map(|file| {
                 take(Look {
                     picture: Picture::Image(ImageRef::Custom(file.into())),
-                    hue: 0,
+                    tint: None,
                     mirror: false,
                     gray: false,
                 })
@@ -116,7 +123,7 @@ impl ThumbnailCache {
         }
         let Look {
             picture,
-            hue,
+            tint,
             mirror,
             gray,
         } = &look;
@@ -132,7 +139,9 @@ impl ThumbnailCache {
                 pixels
             }
         };
-        rotate_hue(&mut pixels, *hue);
+        if let Some((from, to)) = *tint {
+            recolor(&mut pixels, to.matrix(from));
+        }
         if *gray {
             dim(&mut pixels);
         }
@@ -147,14 +156,15 @@ impl ThumbnailCache {
     }
 }
 
-/// Normal, silent and speaking.
-fn looks(person: &PanelPerson, saved: &[SavedDesign]) -> [Look; 3] {
+/// Normal, silent, speaking, muted and deafened.
+fn looks(person: &PanelPerson, saved: &[SavedDesign]) -> [Look; 5] {
     let config = &person.config;
     let look = |picture: Picture, gray: bool| Look {
         // Only the base image and the drawings change color.
-        hue: match picture {
-            Picture::Image(ImageRef::Base) | Picture::Design(..) | Picture::Saved(..) => config.hue,
-            Picture::Image(_) => 0,
+        tint: match picture {
+            Picture::Image(ImageRef::Base) => Some((Rgb::BASE, config.tint())),
+            Picture::Design(..) | Picture::Saved(..) => Some((Rgb::DRAWING, config.tint())),
+            Picture::Image(_) => None,
         },
         picture,
         mirror: config.mirror,
@@ -169,6 +179,8 @@ fn looks(person: &PanelPerson, saved: &[SavedDesign]) -> [Look; 3] {
             portrait(false, false),
             portrait(false, turns_gray),
             portrait(true, false),
+            portrait(false, turns_gray),
+            portrait(false, turns_gray),
         ];
     }
     let own = saved
@@ -182,18 +194,30 @@ fn looks(person: &PanelPerson, saved: &[SavedDesign]) -> [Look; 3] {
             portrait(false, false),
             portrait(false, turns_gray),
             portrait(true, false),
+            portrait(false, turns_gray),
+            portrait(false, turns_gray),
         ];
     }
     let idle = Picture::Image(person.image.clone());
-    let speaking = config.speaking_image.clone().map_or_else(
-        || idle.clone(),
-        |file| Picture::Image(ImageRef::Custom(file)),
-    );
+    let own = |file: &Option<String>| {
+        file.clone().map_or_else(
+            || idle.clone(),
+            |file| Picture::Image(ImageRef::Custom(file)),
+        )
+    };
+    let [speaking, muted, deafened] = [
+        &config.speaking_image,
+        &config.muted_image,
+        &config.deafened_image,
+    ]
+    .map(own);
     let turns_gray = config.color && person.look.is_none();
     [
         look(idle.clone(), false),
-        look(idle, turns_gray),
+        look(idle.clone(), turns_gray),
         look(speaking, false),
+        look(muted, turns_gray),
+        look(deafened, turns_gray),
     ]
 }
 
@@ -284,53 +308,13 @@ fn dim(pixels: &mut RgbaImage) {
     }
 }
 
-/// Same matrix as the CSS `hue-rotate` filter, so the panel matches the overlay.
-fn rotate_hue(pixels: &mut RgbaImage, degrees: u16) {
-    if degrees == 0 {
-        return;
-    }
-    let (sin, cos) = f32::from(degrees).to_radians().sin_cos();
-    let matrix = [
-        [
-            0.213 + cos * 0.787 - sin * 0.213,
-            0.715 - cos * 0.715 - sin * 0.715,
-            0.072 - cos * 0.072 + sin * 0.928,
-        ],
-        [
-            0.213 - cos * 0.213 + sin * 0.143,
-            0.715 + cos * 0.285 + sin * 0.140,
-            0.072 - cos * 0.072 - sin * 0.283,
-        ],
-        [
-            0.213 - cos * 0.213 - sin * 0.787,
-            0.715 - cos * 0.715 + sin * 0.715,
-            0.072 + cos * 0.928 + sin * 0.072,
-        ],
-    ];
+/// Same as the filter of the base image in the overlay.
+fn recolor(pixels: &mut RgbaImage, matrix: [[f32; 3]; 3]) {
     for pixel in pixels.pixels_mut() {
         let [red, green, blue, _] = pixel.0.map(f32::from);
         for (channel, row) in pixel.0.iter_mut().zip(matrix) {
             // The cast saturates, which clamps the result to 0..=255.
             *channel = (row[0] * red + row[1] * green + row[2] * blue).round() as u8;
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use image::Rgba;
-
-    use super::*;
-
-    #[test]
-    fn hue_rotation_matches_css() {
-        let mut pixels = RgbaImage::from_pixel(1, 1, Rgba([255, 0, 0, 128]));
-        rotate_hue(&mut pixels, 180);
-        // Value rendered by Chromium for `hue-rotate(180deg)` on pure red.
-        assert_eq!(pixels.get_pixel(0, 0).0, [0, 109, 109, 128]);
-
-        let mut gray = RgbaImage::from_pixel(1, 1, Rgba([90, 90, 90, 255]));
-        rotate_hue(&mut gray, 77);
-        assert_eq!(gray.get_pixel(0, 0).0, [90, 90, 90, 255]);
     }
 }

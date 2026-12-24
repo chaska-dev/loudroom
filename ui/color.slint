@@ -1,0 +1,231 @@
+// Picks an exact color: a square for its tone, a bar for its hue and a field for its code.
+import { Theme } from "theme.slint";
+import { TextField } from "widgets.slint";
+
+export component ColorPicker inherits VerticalLayout {
+    in property <color> value;
+    in property <string> hex;
+    in property <string> label;
+    // Changes when the picker is for another color, not when that color changes.
+    in property <string> subject;
+    callback picked(color);
+    callback typed(string);
+
+    // Kept here, because grays and blacks have no hue of their own.
+    property <float> hue;
+    property <float> saturation;
+    property <float> brightness;
+    property <color> shown: hsv(root.hue, root.saturation, root.brightness);
+    property <bool> dragging: square-touch.pressed || bar-touch.pressed;
+
+    function follow() {
+        if (root.value != root.shown) {
+            // The app answers a moment later, which must not pull back the pointer.
+            if (!root.dragging) {
+                root.brightness = root.value.to-hsv().value;
+                if (root.brightness > 0) {
+                    root.saturation = root.value.to-hsv().saturation;
+                }
+                if (root.saturation > 0 && root.brightness > 0) {
+                    root.hue = root.value.to-hsv().hue;
+                }
+            }
+        }
+    }
+    function pick(hue: float, saturation: float, brightness: float) {
+        root.hue = clamp(hue, 0, 359);
+        root.saturation = clamp(saturation, 0, 1);
+        root.brightness = clamp(brightness, 0, 1);
+        root.picked(root.shown);
+    }
+
+    init => { root.follow(); }
+    changed value => { root.follow(); }
+    changed dragging => { root.follow(); }
+
+    spacing: 10px;
+
+    square := Rectangle {
+        min-height: 80px;
+        vertical-stretch: 1;
+        border-radius: Theme.radius;
+        clip: true;
+        background: hsv(root.hue, 1, 1);
+        accessible-role: slider;
+        accessible-label: @tr("Tono de {}", root.label);
+        accessible-value: root.hex;
+
+        square-focus := FocusScope {
+            key-pressed(event) => {
+                if (event.text == Key.LeftArrow || event.text == Key.RightArrow) {
+                    root.pick(root.hue, root.saturation + (event.text == Key.RightArrow ? 0.02 : -0.02), root.brightness);
+                    return accept;
+                }
+                if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                    root.pick(root.hue, root.saturation, root.brightness + (event.text == Key.UpArrow ? 0.02 : -0.02));
+                    return accept;
+                }
+                return reject;
+            }
+        }
+        Rectangle { background: @linear-gradient(90deg, #ffffff 0%, #ffffff00 100%); }
+        Rectangle { background: @linear-gradient(180deg, #00000000 0%, #000000 100%); }
+        Rectangle {
+            x: root.saturation * parent.width - self.width / 2;
+            y: (1 - root.brightness) * parent.height - self.height / 2;
+            width: 16px;
+            height: 16px;
+            border-radius: 8px;
+            border-width: 2px;
+            border-color: #ffffff;
+            background: root.shown;
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-radius: 9px;
+                border-width: 1px;
+                border-color: #000000;
+            }
+        }
+        square-touch := TouchArea {
+            function drag() {
+                root.pick(root.hue, self.mouse-x / self.width, 1 - self.mouse-y / self.height);
+            }
+            mouse-cursor: crosshair;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    square-focus.focus();
+                    self.drag();
+                }
+            }
+            moved => { self.drag(); }
+        }
+        Rectangle {
+            border-radius: Theme.radius;
+            border-width: square-focus.has-focus ? 2px : 0px;
+            border-color: Theme.text;
+        }
+    }
+
+    Rectangle {
+        height: 16px;
+        accessible-role: slider;
+        accessible-label: @tr("Matiz de {}", root.label);
+        accessible-value: round(root.hue);
+        accessible-value-minimum: 0;
+        accessible-value-maximum: 359;
+        accessible-action-increment => { root.pick(root.hue + 5, root.saturation, root.brightness); }
+        accessible-action-decrement => { root.pick(root.hue - 5, root.saturation, root.brightness); }
+
+        bar-focus := FocusScope {
+            key-pressed(event) => {
+                if (event.text == Key.LeftArrow || event.text == Key.RightArrow) {
+                    root.pick(root.hue + (event.text == Key.RightArrow ? 2 : -2), root.saturation, root.brightness);
+                    return accept;
+                }
+                return reject;
+            }
+        }
+        Rectangle {
+            height: 10px;
+            border-radius: 5px;
+            background: @linear-gradient(90deg, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);
+        }
+        Rectangle {
+            x: root.hue / 359 * (parent.width - self.width);
+            width: 16px;
+            height: 16px;
+            border-radius: 8px;
+            background: hsv(root.hue, 1, 1);
+            border-width: bar-focus.has-focus ? 3px : 2px;
+            border-color: Theme.text;
+        }
+        bar-touch := TouchArea {
+            function drag() {
+                root.pick((self.mouse-x - 8px) / (self.width - 16px) * 359, root.saturation, root.brightness);
+            }
+            mouse-cursor: pointer;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    bar-focus.focus();
+                    self.drag();
+                }
+            }
+            moved => { self.drag(); }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+        Rectangle {
+            width: 32px;
+            height: 32px;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.outline;
+            background: root.value;
+        }
+        TextField {
+            // What is being written stays until the field is left.
+            property <string> known: root.hex;
+            property <string> subject: root.subject;
+            horizontal-stretch: 1;
+            placeholder-text: "#ff5533";
+            init => { self.text = root.hex; }
+            changed known => {
+                if (!self.has-focus) {
+                    self.text = root.hex;
+                }
+            }
+            changed subject => { self.text = root.hex; }
+            changed has-focus => { self.text = root.hex; }
+            edited(text) => { root.typed(text); }
+        }
+    }
+}
+
+// A small sample that opens the picker for its color.
+export component Swatch {
+    in property <color> value;
+    in property <string> label;
+    in property <bool> selected;
+    callback clicked();
+
+    width: 24px;
+    height: 24px;
+    accessible-role: radio-button;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    accessible-action-default => { root.clicked(); }
+
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    Rectangle {
+        border-radius: 12px;
+        border-width: root.selected || focus.has-focus ? 2px : touch.has-hover ? 1px : 0px;
+        border-color: focus.has-focus ? Theme.text : root.selected ? Theme.accent-line : Theme.muted;
+        Rectangle {
+            width: 16px;
+            height: 16px;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.outline;
+            background: root.value;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            focus.focus();
+            root.clicked();
+        }
+    }
+}

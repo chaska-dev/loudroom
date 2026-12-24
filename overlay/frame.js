@@ -4,13 +4,16 @@
  */
 import { loadEffects } from './effects/index.js';
 import { limitFrameRate } from './frame-rate.js';
-import { personColor, renderPeople } from './people.js';
+import { personColor, renderPeople, whenDrawn } from './people.js';
 
 const imageUrls = new Map();
 /** Parsed looks by URL, or null when they are not available. */
 const looks = new Map();
+/** Three.js is large, so it is only loaded for the first 3D look. */
+let threeModule;
 const sceneDrawings = new WeakMap();
 let ownStage;
+let isDrawn = false;
 
 function render({ frameRate, layout, people, ...files }) {
   limitFrameRate(frameRate);
@@ -26,13 +29,18 @@ function render({ frameRate, layout, people, ...files }) {
   }));
 
   const containers = findContainers(layout);
-  renderPeople(localPeople, {
+  const elements = renderPeople(localPeople, {
     containerFor: (_, current) =>
       containers.includes(current) ? current : leastCrowded(containers),
     drawingFor: (person, container) =>
       person.look ? looks.get(`/looks/${person.look}`) : sceneDrawing(container),
   });
   if (!ownStage?.isConnected) containers.forEach(fitPeople);
+  const characters = drawCharacters(localPeople, elements);
+  if (!isDrawn) {
+    isDrawn = true;
+    whenDrawn(characters).then(() => parent.postMessage({ type: 'drawn' }, '*'));
+  }
 
   const detail = localPeople.map((person) => ({
     id: person.id,
@@ -46,11 +54,62 @@ function render({ frameRate, layout, people, ...files }) {
   window.dispatchEvent(new CustomEvent('people', { detail }));
 }
 
+/** Resolves when everyone is ready to be drawn. */
+function drawCharacters(people, elements) {
+  const entries = [];
+  for (const person of people) {
+    const element = elements.get(person.id);
+    const look = element.drawing;
+    if (!look?.is3d) continue;
+    entries.push({ canvas: element.root.querySelector('canvas'), person, look });
+  }
+  if (!entries.length) return;
+  threeModule ??= import('./three/characters.js');
+  return threeModule.then(({ syncCharacters }) => syncCharacters(entries)).catch(reportError);
+}
+
 function parseLook(html) {
   const { content } = Object.assign(document.createElement('template'), { innerHTML: html });
+  const code = content.querySelector('script[data-character]');
+  const model = content.querySelector('script[data-model]');
+  if (code || model) return parseCharacter(content, code, model);
   // One copy per person would run the same script many times, so looks only have HTML and CSS.
   for (const script of content.querySelectorAll('script')) script.remove();
   return { content, isolated: true };
+}
+
+/** Its scripts are not copied for each person. The code of a 3D look runs only once. */
+function parseCharacter(content, code, model) {
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = 'position:absolute;left:-25%;top:-25%;width:150%;height:150%';
+  const box = document.createElement('div');
+  box.style.cssText = 'position:relative;height:100%';
+  // Characters react to the voice by themselves, unless they ask for the jump of the app.
+  box.toggleAttribute('data-own-effects', !content.querySelector('[data-app-effects]'));
+  box.append(canvas);
+  const drawing = new DocumentFragment();
+  drawing.append(box);
+  return {
+    content: drawing,
+    isolated: true,
+    is3d: true,
+    code: code?.textContent,
+    model: model?.textContent,
+    defaults: readDefaults(content.querySelector('script[data-options]')?.textContent),
+  };
+}
+
+/** The app sends the options of each person. The sample people of a picture have none. */
+function readDefaults(json) {
+  try {
+    const options = JSON.parse(json ?? '[]').map((option) => [
+      option.id,
+      option.default ?? option.colors?.[0] ?? option.choices?.[0].id ?? option.min ?? false,
+    ]);
+    return Object.fromEntries(options);
+  } catch {
+    return {};
+  }
 }
 
 /** Sets, and some scenes, bring their own drawing for people without a look. */

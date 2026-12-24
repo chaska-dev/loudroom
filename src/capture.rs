@@ -71,7 +71,6 @@ async fn photograph(
     let mut process = Command::new(browser)
         .args([
             "--headless=new",
-            "--disable-gpu",
             "--disable-extensions",
             "--mute-audio",
             "--no-first-run",
@@ -80,6 +79,8 @@ async fn photograph(
             "--force-device-scale-factor=1",
             "--default-background-color=00000000",
         ])
+        // 3D needs it. The rest is drawn the same without it, and starts sooner.
+        .args((!design.traits.is_3d).then_some("--disable-gpu"))
         .arg(format!("--window-size={PAGE_WIDTH},{PAGE_HEIGHT}"))
         // Its own profile, so it never touches the one of the user.
         .arg(with_path("--user-data-dir=", &directory.join("profile")))

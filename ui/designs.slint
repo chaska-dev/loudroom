@@ -90,7 +90,10 @@ export component GalleryDrawer inherits Drawer {
     in property <length> card-width;
     callback use(string);
     callback edit(string);
+    // Looks can also be made with Three.js.
+    in property <bool> has-3d;
     callback create();
+    callback create-3d();
     callback import();
     callback copy-guide();
 
@@ -147,6 +150,11 @@ export component GalleryDrawer inherits Drawer {
                 icon: Icons.add;
                 primary: true;
                 clicked => { root.create(); }
+            }
+            if root.has-3d: ActionButton {
+                text: @tr("Crear en 3D");
+                icon: Icons.cube;
+                clicked => { root.create-3d(); }
             }
             ActionButton {
                 text: @tr("Importar");

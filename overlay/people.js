@@ -3,6 +3,9 @@ import { effects } from './effects/index.js';
 const LEAVE_TIMEOUT_MS = 1500;
 /** Fields of a person that become classes, for the styles of effects and designs. */
 const STATES = ['speaking', 'muted', 'deafened'];
+const SVG = 'http://www.w3.org/2000/svg';
+/** Main color of base.png. Must match `Rgb::BASE` in src/color.rs. */
+const BASE_RED = [240, 72, 84];
 const elements = new Map();
 
 /**
@@ -10,7 +13,7 @@ const elements = new Map();
  *
  * `placement.containerFor(person, current)` returns where the person goes.
  * `placement.drawingFor(person, container)` can return HTML that replaces the images:
- * `{ content: DocumentFragment, isolated: boolean }`.
+ * `{ content: DocumentFragment, isolated: boolean }`. Returns the element of each person.
  */
 export function renderPeople(people, placement) {
   const present = new Set(people.map((person) => person.id));
@@ -31,6 +34,19 @@ export function renderPeople(people, placement) {
     if (element.parentElement !== container) container.append(element);
     updatePerson(element, person);
   }
+  return elements;
+}
+
+/** Resolves when the images of everyone are on screen. `others` is what else must be ready. */
+export async function whenDrawn(others) {
+  const images = [...elements.values()].flatMap((element) => [
+    ...element.root.querySelectorAll('img[src]'),
+  ]);
+  await Promise.allSettled([others, ...images.map((image) => image.decode())]);
+  // The first frame draws it, and the second one starts when it is done.
+  await new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  });
 }
 
 function createPerson(person) {
@@ -104,15 +120,18 @@ function updatePerson(element, person) {
 
   const { root } = element;
   if (root === element) {
-    updateSprite(element.querySelector('.sprite.idle'), person.idle);
-    updateSprite(element.querySelector('.sprite.talk'), person.talk);
+    for (const [kind, image] of [['idle', person.idle], ['talk', person.talk]]) {
+      const sprite = element.querySelector(`.sprite.${kind}`);
+      updateSprite(sprite, image);
+      sprite.style.setProperty('--tint', image?.tinted ? tint(element, person) : 'grayscale(0)');
+    }
   } else {
     for (const state of STATES) root.classList.toggle(state, person[state]);
     for (const label of root.querySelectorAll('[data-name]')) label.textContent = person.name;
     const image = (person.speaking && person.talk) || person.idle;
     for (const target of root.querySelectorAll('img[data-image]')) {
       updateSprite(target, image);
-      target.style.filter = image.hue ? `hue-rotate(${image.hue}deg)` : '';
+      target.style.filter = image.tinted ? tint(root, person) : '';
     }
   }
 
@@ -121,9 +140,40 @@ function updatePerson(element, person) {
   for (const effect of effects) effect.update?.(element, options);
 }
 
-/** The color that goes with the person's hue. */
+/** Color of the person, as `#rrggbb`. */
 export function personColor(person) {
-  return `hsl(${person.hue} 85% 62%)`;
+  return person.tint;
+}
+
+/**
+ * Turns the red of the base image into the color of the person, and returns the filter. Its
+ * shades follow, while whites, grays and blacks stay. Same as `Rgb::matrix` in src/color.rs.
+ */
+function tint(root, person) {
+  const id = `tint-${person.id}`;
+  let matrix = root.querySelector(':scope > svg.tint feColorMatrix');
+  if (!matrix) {
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('class', 'tint');
+    svg.style.cssText = 'position:absolute;width:0;height:0';
+    const filter = document.createElementNS(SVG, 'filter');
+    filter.id = id;
+    filter.setAttribute('color-interpolation-filters', 'sRGB');
+    matrix = document.createElementNS(SVG, 'feColorMatrix');
+    filter.append(matrix);
+    svg.append(filter);
+    root.append(svg);
+  }
+  const target = [1, 3, 5].map((start) => parseInt(person.tint.slice(start, start + 2), 16));
+  const strength = 1 / (BASE_RED[0] - (BASE_RED[1] + BASE_RED[2]) / 2);
+  const rows = target.map((channel, row) => {
+    const change = (channel - BASE_RED[row]) * strength;
+    const weights = [change, -change / 2, -change / 2];
+    weights[row] += 1;
+    return `${weights.map((weight) => weight.toFixed(4)).join(' ')} 0 0`;
+  });
+  matrix.setAttribute('values', `${rows.join(' ')} 0 0 0 1 0`);
+  return `url("#${id}")`;
 }
 
 function updateSprite(sprite, image) {
@@ -133,7 +183,6 @@ function updateSprite(sprite, image) {
   }
   // Setting the same source again would restart animated images.
   if (sprite.getAttribute('src') !== image.url) sprite.src = image.url;
-  sprite.style.setProperty('--hue', `${image.hue}deg`);
 }
 
 async function removePerson(element) {

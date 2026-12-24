@@ -2,24 +2,32 @@
 //! sets, which decide everything at once.
 
 use std::{
+    collections::HashMap,
     fs, io,
     io::Read,
     path::{Path, PathBuf},
+    sync::LazyLock,
     time::{SystemTime, UNIX_EPOCH},
 };
 
 use image::RgbaImage;
 use serde::{Deserialize, Serialize};
 
-use crate::i18n::{Language, tr};
+use crate::{
+    i18n::{Language, tr},
+    models,
+    options::{self, LookOption},
+};
 
-const MAX_FILE_BYTES: u64 = 10 * 1024 * 1024;
+/// A model of `models::MAX_BYTES` fits, once it is written as text.
+const MAX_FILE_BYTES: u64 = 15 * 1024 * 1024;
 const MAX_NAME_CHARS: usize = 60;
 /// Name used since the first version. Changing it would lose the saved designs.
 const DIRECTORY: &str = "masks";
 /// Loads the code that places people. It goes first, so a broken scene cannot stop it.
 const PRELUDE: &str = "<!doctype html><meta charset=\"utf-8\">\
 <link rel=\"stylesheet\" crossorigin=\"anonymous\" href=\"/overlay/overlay.css\">\
+<script type=\"importmap\">{\"imports\":{\"three\":\"/overlay/three/three.js\"}}</script>\
 <script type=\"module\" src=\"/overlay/frame.js\"></script>\n";
 
 /// Scene without content, used to show looks when no scene is chosen.
@@ -50,6 +58,9 @@ impl DesignKind {
     }
 }
 
+/// Starting point for a look drawn with Three.js.
+pub const TEMPLATE_3D: &str = include_str!("../overlay/designs/looks/nuevo-3d.html");
+
 pub struct BuiltIn {
     pub id: &'static str,
     pub kind: DesignKind,
@@ -76,6 +87,17 @@ impl BuiltIn {
         Traits::of(self.html).shows_image
     }
 
+    pub fn options(&self) -> &'static [LookOption] {
+        static OPTIONS: LazyLock<HashMap<&str, Vec<LookOption>>> = LazyLock::new(|| {
+            let read = |design: &BuiltIn| options::read(design.html).ok();
+            BUILT_IN
+                .iter()
+                .filter_map(|design| Some((design.id, read(design)?)))
+                .collect()
+        });
+        OPTIONS.get(self.id).map_or(&[], Vec::as_slice)
+    }
+
     pub fn traits(&self) -> Traits {
         Traits::of(self.html)
     }
@@ -91,6 +113,8 @@ pub struct Traits {
     pub places_people: bool,
     /// Reacts to the voice by itself, without the jump and the gray of the app.
     pub own_effects: bool,
+    /// Drawn with Three.js.
+    pub is_3d: bool,
 }
 
 impl Traits {
@@ -103,10 +127,13 @@ impl Traits {
             rest = comment.split_once("-->").map_or("", |(_, after)| after);
         }
         code.push_str(rest);
+        let is_3d = code.contains("data-character") || code.contains("data-model");
         Self {
             shows_image: code.contains("data-image"),
             places_people: code.contains("data-people"),
-            own_effects: code.contains("data-own-effects"),
+            own_effects: is_3d && !code.contains("data-app-effects")
+                || code.contains("data-own-effects"),
+            is_3d,
         }
     }
 }
@@ -205,6 +232,15 @@ pub static BUILT_IN: &[BuiltIn] = &[
         ]
     ),
     look!(
+        "pixel",
+        ["Pixel", "Pixel", "Pixel"],
+        [
+            "Personaje 3D a tu gusto",
+            "A 3D character to customize",
+            "Personagem 3D do seu jeito"
+        ]
+    ),
+    look!(
         "luma",
         ["Luma", "Luma", "Luma"],
         ["Gira al hablar", "Spins while speaking", "Gira ao falar"]
@@ -238,6 +274,9 @@ pub struct SavedDesign {
     pub kind: DesignKind,
     #[serde(default)]
     pub traits: Traits,
+    /// What can be changed for each person. Read from the file.
+    #[serde(skip)]
+    pub options: Vec<LookOption>,
     /// Its pictures are ready.
     #[serde(skip)]
     pub captured: bool,
@@ -295,11 +334,18 @@ impl DesignStore {
         }
         if html.len() as u64 > MAX_FILE_BYTES {
             return Err(tr!(
-                "El diseño supera los 10 MB",
-                "The design is over 10 MB",
-                "O design passa de 10 MB"
+                "El diseño supera los 15 MB",
+                "The design is over 15 MB",
+                "O design passa de 15 MB"
             ));
         }
+        let options = options::read(html).map_err(|error| {
+            tr!(
+                "Las opciones del diseño tienen un error: {error}",
+                "The options of the design have an error: {error}",
+                "As opções do design têm um erro: {error}"
+            )
+        })?;
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |elapsed| elapsed.as_nanos());
@@ -323,6 +369,7 @@ impl DesignStore {
             },
             kind,
             traits: Traits::of(html),
+            options,
             captured: false,
         })
     }
@@ -339,6 +386,10 @@ impl DesignStore {
                     "Não foi possível ler o arquivo: {error}"
                 )
             })?;
+        let name = source.file_stem().unwrap_or_default().to_string_lossy();
+        if kind == DesignKind::Look && models::is_model(&bytes) {
+            return self.save(kind, &name, &models::to_look(&bytes)?);
+        }
         let html = String::from_utf8(bytes).map_err(|_| {
             tr!(
                 "El archivo no es un HTML en UTF-8",
@@ -354,7 +405,6 @@ impl DesignStore {
                 "O arquivo não contém HTML"
             ));
         }
-        let name = source.file_stem().unwrap_or_default().to_string_lossy();
         self.save(kind, &name, html)
     }
 
@@ -374,6 +424,7 @@ impl DesignStore {
     pub fn refresh(&self, design: &mut SavedDesign) {
         if let Ok(html) = self.read(&design.id) {
             design.traits = Traits::of(&html);
+            design.options = options::read(&html).unwrap_or_default();
         }
         let last = if design.has_portraits() {
             Picture::Speaking
@@ -463,6 +514,19 @@ mod tests {
         assert_eq!(store.read(&imported.id).unwrap(), "<b>x</b>");
         fs::write(&source, [0xff, 0xfe, 0x00]).unwrap();
         assert!(store.import(DesignKind::Look, &source).is_err());
+
+        let source = directory.join("mi robot.glb");
+        let model = r#"{ "meshes": [{}], "materials": [{ "name": "Shirt" }] }"#;
+        fs::write(&source, models::tests::glb(model)).unwrap();
+        let mut robot = store.import(DesignKind::Look, &source).unwrap();
+        assert_eq!(robot.name, "mi robot");
+        assert!(robot.traits.is_3d && robot.traits.own_effects);
+        let options = std::mem::take(&mut robot.options);
+        assert!(options.iter().any(|option| option.id == "material-0"));
+        // They come back from the file when the app opens again.
+        store.refresh(&mut robot);
+        assert_eq!(robot.options, options);
+        assert!(store.import(DesignKind::Scene, &source).is_err());
 
         for id in ["../config", "", "a.b", "c:x", "casa/.."] {
             assert!(store.read(id).is_err(), "{id}");

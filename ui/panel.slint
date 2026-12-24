@@ -1,7 +1,7 @@
 import { Palette } from "std-widgets.slint";
 import { Theme, ThemeKind } from "theme.slint";
 import { Icons } from "icons.slint";
-import { DesignItem, Flag, PersonItem, RowItem } from "person.slint";
+import { DesignItem, Flag, Moment, OptionItem, OptionKind, PersonItem, RowItem } from "person.slint";
 import { ActionButton, Toggle } from "widgets.slint";
 import { LiveArea, SceneCanvas } from "canvas.slint";
 import { Drawer, DrawerMessage } from "drawer.slint";
@@ -12,7 +12,7 @@ import { BadgeItem, BadgeKind, BadgesDrawer } from "badges.slint";
 import { SettingsPage, UpdateAction, UpdateItem } from "settings.slint";
 import { WindowButtons } from "window-buttons.slint";
 
-export { BadgeItem, BadgeKind, DesignItem, Flag, LiveArea, PersonItem, RowItem, ThemeKind, UpdateAction, UpdateItem }
+export { BadgeItem, BadgeKind, DesignItem, Flag, LiveArea, Moment, OptionItem, OptionKind, PersonItem, RowItem, ThemeKind, UpdateAction, UpdateItem }
 
 export enum Page { people, placement, scenes, looks, sets, badges, settings }
 
@@ -135,6 +135,7 @@ export component Panel inherits Window {
     in property <[PersonItem]> people;
     in property <PersonItem> current;
     in property <bool> has-current;
+    in property <[OptionItem]> person-options;
     // The people page lists the ones who are not in the channel.
     in-out property <bool> saved-list;
     in property <string> status-text;
@@ -200,12 +201,19 @@ export component Panel inherits Window {
     callback show-list(bool);
     callback remove-person(string);
     callback set-look(string, string);
-    callback set-hue(string, int);
+    // Person, option and value. An empty option means the color of the person.
+    callback paint(string, string, color);
+    callback paint-hex(string, string, string);
+    callback set-option(string, string, int);
+    callback step-option(string, string, bool);
+    callback mix-options(string);
+    callback reset-options(string);
+    callback import-look(string);
     callback set-size(string, int);
     callback set-source(string, int);
     callback set-flag(string, Flag, bool);
-    callback pick-image(string, bool);
-    callback clear-speaking(string);
+    callback pick-image(string, Moment);
+    callback clear-image(string, Moment);
     callback move(string, bool);
     callback simulate(string);
     callback set-free-layout(bool);
@@ -227,6 +235,7 @@ export component Panel inherits Window {
     callback use-design(string);
     callback remove-set();
     callback edit-design(string);
+    callback create-3d();
     callback import-design();
     callback save-design();
     callback delete-design();
@@ -477,7 +486,7 @@ export component Panel inherits Window {
 
         if !root.editor-open && root.page != Page.settings && root.drawer-open: Rectangle {
             vertical-stretch: 0;
-            height: 256px;
+            height: 288px;
             if root.page == Page.people: PeopleDrawer {
                 people: root.people;
                 person: root.current;
@@ -486,15 +495,22 @@ export component Panel inherits Window {
                 show-list(saved) => { root.show-list(saved); }
                 remove => { root.remove-person(root.current.id); }
                 looks: root.looks;
+                options: root.person-options;
                 common: root.active-set.id != "" ? root.active-set : root.active-look;
                 select(id) => { root.select(id); }
                 set-look(id) => { root.set-look(root.current.id, id); }
-                set-hue(value) => { root.set-hue(root.current.id, value); }
+                paint(option, color) => { root.paint(root.current.id, option, color); }
+                paint-hex(option, text) => { root.paint-hex(root.current.id, option, text); }
+                set-option(option, value) => { root.set-option(root.current.id, option, value); }
+                step-option(option, forward) => { root.step-option(root.current.id, option, forward); }
+                mix-options => { root.mix-options(root.current.id); }
+                reset-options => { root.reset-options(root.current.id); }
+                import-look => { root.import-look(root.current.id); }
                 set-size(value) => { root.set-size(root.current.id, value); }
                 set-source(value) => { root.set-source(root.current.id, value); }
                 set-flag(flag, value) => { root.set-flag(root.current.id, flag, value); }
-                pick-image(speaking) => { root.pick-image(root.current.id, speaking); }
-                clear-speaking => { root.clear-speaking(root.current.id); }
+                pick-image(moment) => { root.pick-image(root.current.id, moment); }
+                clear-image(moment) => { root.clear-image(root.current.id, moment); }
                 move(forward) => { root.move(root.current.id, forward); }
                 simulate => { root.simulate(root.current.id); }
             }
@@ -541,7 +557,9 @@ export component Panel inherits Window {
             if root.page == Page.looks && !root.set-active: GalleryDrawer {
                 designs: root.looks;
                 active: root.active-look.id;
-                intro: @tr("Sirve para todos. En Personas puedes darle otro a alguien.");
+                intro: @tr("Sirve para todos. En Personas puedes darle otro a alguien. Importa HTML o un modelo 3D (.glb).");
+                has-3d: true;
+                create-3d => { root.create-3d(); }
                 icon: Icons.person;
                 picture-fit: contain;
                 card-width: 164px;

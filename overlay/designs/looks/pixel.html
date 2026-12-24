@@ -1,0 +1,185 @@
+<script type="application/json" data-options>
+[
+  { "id": "skin", "name": ["Piel", "Skin", "Pele"], "type": "color",
+    "colors": ["#f3cfae", "#e3b088", "#c98f63", "#a56b43", "#7a4a2f", "#54301f"] },
+  { "id": "hair", "name": ["Pelo", "Hair", "Cabelo"], "type": "color",
+    "colors": ["#2a1c18", "#5b3520", "#8a5429", "#c98f3a", "#e6c56a", "#a63a22", "#77788a"] },
+  { "id": "pants", "name": ["Pantalón", "Pants", "Calça"], "type": "color",
+    "colors": ["#2f4668", "#3b3560", "#2c4a4a", "#4a4a52", "#6a4a34"] },
+  { "id": "style", "name": ["Peinado", "Hairstyle", "Penteado"], "type": "choice", "choices": [
+    { "id": "short", "name": ["Corto", "Short", "Curto"] },
+    { "id": "long", "name": ["Largo", "Long", "Comprido"] },
+    { "id": "crest", "name": ["Cresta", "Mohawk", "Moicano"] },
+    { "id": "bun", "name": ["Moño", "Bun", "Coque"] },
+    { "id": "none", "name": ["Sin pelo", "Bald", "Careca"] }
+  ] },
+  { "id": "extra", "name": ["Accesorio", "Accessory", "Acessório"], "type": "choice", "choices": [
+    { "id": "none", "name": ["Ninguno", "None", "Nenhum"] },
+    { "id": "cap", "name": ["Gorra", "Cap", "Boné"] },
+    { "id": "phones", "name": ["Audífonos", "Headphones", "Fones"] },
+    { "id": "glasses", "name": ["Lentes", "Glasses", "Óculos"] },
+    { "id": "crown", "name": ["Corona", "Crown", "Coroa"] }
+  ] },
+  { "id": "turn", "name": ["Girar", "Turn", "Girar"], "type": "range",
+    "min": -60, "max": 60, "step": 5, "default": 0 }
+]
+</script>
+
+<script data-character>
+  /** The character is about 30 pixels tall. */
+  const PIXEL = 1 / 31;
+  const SWING = 0.7;
+  const grain = createGrain();
+
+  /** Light noise of 8 x 8, which multiplies the color of each piece. */
+  function createGrain() {
+    const pixels = new Uint8Array(8 * 8 * 4);
+    let seed = 11;
+    for (let i = 0; i < pixels.length; i += 4) {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      const light = 255 - Math.floor((seed / 2147483648) * 4) * 9;
+      pixels.set([light, light, light, 255], i);
+    }
+    const texture = new THREE.DataTexture(pixels, 8, 8);
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.needsUpdate = true;
+    return texture;
+  }
+
+  /** Every square of the noise has the size of a pixel of the character. */
+  function boxGeometry(width, height, depth) {
+    const geometry = new THREE.BoxGeometry(width, height, depth);
+    const { uv } = geometry.attributes;
+    const sides = [[depth, height], [depth, height], [width, depth], [width, depth], [width, height], [width, height]];
+    for (let i = 0; i < uv.count; i += 1) {
+      const [across, up] = sides[Math.floor(i / 4)];
+      uv.setXY(i, (uv.getX(i) * across) / 8, (uv.getY(i) * up) / 8);
+    }
+    return geometry;
+  }
+
+  loudroom.character(({ THREE, root, color, options, random }) => {
+    const body = new THREE.Group();
+    body.scale.setScalar(PIXEL);
+    body.rotation.y = (random - 0.5) * 0.9 + (options.turn * Math.PI) / 180;
+    root.add(body);
+
+    const materials = new Map();
+    function materialOf(paint) {
+      if (!materials.has(paint)) {
+        const material = new THREE.MeshLambertMaterial({ map: grain });
+        // The same object, so it follows the color that the user picks.
+        material.color = paint;
+        materials.set(paint, material);
+      }
+      return materials.get(paint);
+    }
+    /** A box stands on [x, y, z], its bottom center. */
+    function box(parent, paint, [width, height, depth], [x, y, z]) {
+      const mesh = new THREE.Mesh(boxGeometry(width, height, depth), materialOf(paint));
+      mesh.position.set(x, y + height / 2, z);
+      parent.add(mesh);
+      return mesh;
+    }
+    function joint(x, y) {
+      const group = new THREE.Group();
+      group.position.set(x, y, 0);
+      body.add(group);
+      return group;
+    }
+    const dark = new THREE.Color('#23202e');
+    const white = new THREE.Color('#ffffff');
+    const { skin, hair, pants } = options;
+
+    for (const x of [-2.6, 2.6]) {
+      box(body, pants, [4.8, 4.3, 5], [x, 1.7, 0]);
+      box(body, dark, [4.8, 1.7, 5.4], [x, 0, 0.2]);
+    }
+    box(body, color, [10, 9, 6], [0, 6, 0]);
+    const arms = [-7.1, 7.1].map((x) => {
+      const arm = joint(x, 14.6);
+      box(arm, color, [4, 5.6, 4.4], [0, -5.2, 0]);
+      box(arm, skin, [4, 3.4, 4.4], [0, -8.6, 0]);
+      return arm;
+    });
+
+    const head = joint(0, 15);
+    box(head, skin, [12, 11, 11], [0, 0, 0]);
+    const eyes = [-1, 1].map((side) => {
+      const eye = new THREE.Group();
+      eye.position.set(side * 2.7, 5.2, 5.5);
+      box(eye, white, [1.6, 2.4, 0.1], [side * 0.8, -1.2, 0]);
+      box(eye, dark, [1.6, 2.4, 0.1], [side * -0.8, -1.2, 0]);
+      head.add(eye);
+      return eye;
+    });
+    const mouth = new THREE.Group();
+    mouth.position.set(0, 2.1, 5.5);
+    box(mouth, new THREE.Color('#5a1f28'), [4, 2.4, 0.1], [0, -1.2, 0]);
+    head.add(mouth);
+
+    const hasCap = options.extra === 'cap';
+    if (options.style !== 'none') {
+      // A cap covers the top, and leaves the long hair.
+      if (!hasCap && options.style !== 'crest') {
+        box(head, hair, [12.8, 3.4, 11.8], [0, 8.4, 0]);
+        box(head, hair, [4.5, 2, 0.6], [-3.6, 6.6, 5.6]);
+      }
+      if (options.style === 'long') {
+        box(head, hair, [12.8, 11, 3], [0, -2.4, -4.5]);
+        for (const x of [-6.1, 6.1]) box(head, hair, [0.8, 8.6, 5], [x, 0, -1.6]);
+      }
+      if (options.style === 'crest' && !hasCap) box(head, hair, [2.6, 4.4, 11], [0, 10, 0]);
+      if (options.style === 'bun') box(head, hair, [5, 4, 4], [0, 7.4, -7.4]);
+    }
+    if (hasCap) {
+      box(head, color, [13, 4, 12], [0, 8.2, 0]);
+      box(head, dark, [11, 1, 5], [0, 8.2, 8]);
+    }
+    if (options.extra === 'phones') {
+      box(head, dark, [15, 1.2, 2.4], [0, 11.8, 0]);
+      for (const side of [-1, 1]) {
+        box(head, dark, [1.2, 5.8, 2.4], [side * 6.9, 6, 0]);
+        box(head, color, [2, 5, 5], [side * 7, 2.4, 0]);
+      }
+    }
+    if (options.extra === 'glasses') {
+      for (const side of [-1, 1]) {
+        for (const y of [3.2, 6.6]) box(head, dark, [4.6, 0.7, 0.7], [side * 2.8, y, 5.9]);
+        for (const x of [0.8, 4.8]) box(head, dark, [0.7, 4.1, 0.7], [side * x, 3.2, 5.9]);
+        box(head, dark, [0.5, 0.7, 7], [side * 6.1, 5.4, 2.4]);
+      }
+    }
+    if (options.extra === 'crown') {
+      const gold = new THREE.Color('#f2b632');
+      const top = options.style === 'none' || options.style === 'crest' ? 11 : 11.8;
+      box(head, gold, [9, 1.6, 9], [0, top, 0]);
+      for (const x of [-3.8, 0, 3.8]) {
+        for (const z of [-3.8, 3.8]) box(head, gold, [1.4, 2, 1.4], [x, top + 1.6, z]);
+      }
+    }
+
+    let bow = 0;
+    return {
+      update({ time, delta, voice, muted, speaking }) {
+        const phase = time + random * 9;
+        const isMuted = muted && !speaking;
+        const wave = (seconds) => Math.sin((phase * Math.PI) / seconds);
+        bow += ((isMuted ? 0.3 : 0) - bow) * Math.min(delta * 9, 1);
+
+        body.position.y = Math.abs(wave(0.6)) * 0.07 * voice;
+        head.rotation.x = bow - wave(0.38) * 0.12 * voice;
+        head.rotation.y = wave(4.2) * 0.16 * (1 - voice) * (isMuted ? 0 : 1);
+        head.rotation.z = wave(0.76) * 0.09 * voice;
+        arms[0].rotation.x = wave(0.3) * SWING * voice;
+        arms[1].rotation.x = -wave(0.3) * SWING * voice;
+        arms[0].rotation.z = -0.06 - 0.1 * voice;
+        arms[1].rotation.z = 0.06 + 0.1 * voice;
+        mouth.scale.y = 0.25 + (0.4 + wave(0.15) * 0.35) * voice;
+        const blinks = phase % 4.6 > 4.45;
+        for (const eye of eyes) eye.scale.y = isMuted ? 0.2 : blinks ? 0.1 : 1;
+      },
+    };
+  });
+</script>

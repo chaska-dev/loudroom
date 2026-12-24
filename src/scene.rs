@@ -1,10 +1,11 @@
 //! Central state: who is present, who is speaking and how each person looks.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::Serialize;
 
 use crate::{
+    color::Rgb,
     config::{
         self, Align, BadgeKind, Badges, Canvas, Config, Corner, DEFAULT_SIZE, ImageSource, Layout,
         PersonConfig, Place, Row, Theme, VoiceFlag,
@@ -12,6 +13,7 @@ use crate::{
     designs::{self, DesignKind, DesignStore, EMPTY_SCENE, IMAGE_LOOK, SavedDesign},
     i18n::Language,
     images::{Avatar, ImageRef},
+    options::{self, LookOption, Value},
     voice::{Participant, VoiceEvent},
 };
 
@@ -30,12 +32,19 @@ const SLOT_GAP: i32 = 20;
 pub enum ImageSlot {
     Idle,
     Speaking,
+    Muted,
+    Deafened,
 }
 
 /// One change made to a person from the panel.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Change {
-    Hue(u16),
+    Paint(Rgb),
+    /// An option of the look they have now. `None` goes back to the one they got.
+    Option(String, Option<Value>),
+    /// Another value for every option that tells people apart, from a number.
+    MixOptions(u64),
+    ResetOptions,
     Source(ImageSource),
     /// ID of a look, `IMAGE_LOOK`, or `None` to follow everyone else.
     Look(Option<String>),
@@ -97,11 +106,13 @@ struct PersonView<'a> {
     x: i32,
     y: i32,
     size: u32,
-    hue: u16,
+    tint: Rgb,
     jump: bool,
     color: bool,
     mirror: bool,
     look: Option<&'a str>,
+    /// Every option of the look, also the ones that nobody changed.
+    options: BTreeMap<&'a str, Value>,
     idle: ImageView,
     talk: Option<ImageView>,
     badge: Option<BadgeView<'a>>,
@@ -119,7 +130,8 @@ struct BadgeView<'a> {
 #[derive(Serialize)]
 struct ImageView {
     url: String,
-    hue: u16,
+    /// Drawn in the red of the base image, which takes the color of the person.
+    tinted: bool,
 }
 
 /// A person as shown in the panel.
@@ -134,6 +146,15 @@ pub struct PanelPerson {
     pub image: ImageRef,
     /// ID of the look or set that draws them, or `None` if they show their image.
     pub look: Option<String>,
+    pub options: Vec<PanelOption>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PanelOption {
+    pub option: LookOption,
+    pub value: Value,
+    /// Chosen by the user, and not the one they got.
+    pub is_chosen: bool,
 }
 
 impl Scene {
@@ -194,6 +215,10 @@ impl Scene {
                 .is_some_and(|look| !self.shows_image(look));
         let common = self.config.set.as_ref().or(self.config.look.as_ref());
         let image_look = common.map(|_| IMAGE_LOOK.to_owned());
+        let look = self.config.people.get(id).and_then(|person| {
+            let look = self.look_of(person)?;
+            Some((look.to_owned(), self.options_of(look).to_vec()))
+        });
         let Some(person) = self.config.people.get_mut(id) else {
             return false;
         };
@@ -202,7 +227,42 @@ impl Scene {
             person.look = image_look;
         }
         match change {
-            Change::Hue(hue) => person.hue = hue % 360,
+            Change::Paint(paint) => {
+                person.paint = Some(paint);
+                // New people get a hue far from the ones in use.
+                person.hue = paint.hue().unwrap_or(person.hue);
+            }
+            Change::Option(option, value) => {
+                let Some((look, options)) = look else {
+                    return false;
+                };
+                let is_known = options.iter().any(|known| {
+                    known.id == option && value.as_ref().is_none_or(|value| known.accepts(value))
+                });
+                if !is_known {
+                    return false;
+                }
+                let values = person.options.entry(look).or_default();
+                match value {
+                    Some(value) => drop(values.insert(option, value)),
+                    None => drop(values.remove(&option)),
+                }
+            }
+            Change::MixOptions(seed) => {
+                let Some((look, options)) = look else {
+                    return false;
+                };
+                let values = person.options.entry(look).or_default();
+                for option in options.iter().filter(|option| option.is_varied()) {
+                    let seed = options::spread(&seed.to_string(), &option.id);
+                    values.insert(option.id.clone(), option.surprise(seed));
+                }
+            }
+            Change::ResetOptions => {
+                if let Some((look, _)) = look {
+                    person.options.remove(&look);
+                }
+            }
             Change::Source(source) => person.source = source,
             Change::Look(look) => person.look = look,
             Change::Image(ImageSlot::Idle, file) => {
@@ -214,6 +274,8 @@ impl Scene {
                 person.idle_image = file;
             }
             Change::Image(ImageSlot::Speaking, file) => person.speaking_image = file,
+            Change::Image(ImageSlot::Muted, file) => person.muted_image = file,
+            Change::Image(ImageSlot::Deafened, file) => person.deafened_image = file,
             Change::Jump(jump) => person.jump = jump,
             Change::Color(color) => person.color = color,
             Change::Mirror(mirror) => person.mirror = mirror,
@@ -275,6 +337,13 @@ impl Scene {
         }
     }
 
+    /// Adds a look that only one person uses.
+    pub fn save_look_for(&mut self, design: SavedDesign, person: &str) {
+        let look = design.id.clone();
+        self.config.designs.push(design);
+        self.edit(person, Change::Look(Some(look)));
+    }
+
     /// Adds a saved design. It keeps the uses of the one it replaces, or is used right away.
     /// Returns the ID of the replaced one, if any.
     pub fn save_design(&mut self, design: SavedDesign, replaces: Option<&str>) -> Option<String> {
@@ -326,6 +395,13 @@ impl Scene {
     /// Returns true if the old design was in use.
     fn replace_uses(&mut self, old: &str, new: Option<&str>) -> bool {
         let config = &mut self.config;
+        for person in config.people.values_mut() {
+            if let Some(values) = person.options.remove(old)
+                && let Some(new) = new
+            {
+                person.options.insert(new.into(), values);
+            }
+        }
         let looks = config.people.values_mut().map(|person| &mut person.look);
         let mut used = false;
         for place in looks.chain([&mut config.set, &mut config.scene, &mut config.look]) {
@@ -383,8 +459,8 @@ impl Scene {
         let badges = &self.config.badges;
         let people = self.config.people.values();
         people
-            .flat_map(|person| [&person.idle_image, &person.speaking_image])
-            .chain([&badges.muted.image, &badges.deafened.image])
+            .flat_map(PersonConfig::images)
+            .chain([badges.muted.image.clone(), badges.deafened.image.clone()])
             .flatten()
             .any(|used| used == file)
     }
@@ -413,6 +489,12 @@ impl Scene {
             .map(|(id, person)| {
                 let place = places[id];
                 let presence = self.present.get(id).copied().unwrap_or_default();
+                let look = self.look_of(person);
+                // Someone with an image for this moment needs no icon.
+                let state_image = look
+                    .is_none_or(|look| self.shows_image(look))
+                    .then(|| state_image(person, presence))
+                    .flatten();
                 PersonView {
                     id,
                     name: &person.name,
@@ -423,20 +505,28 @@ impl Scene {
                     x: place.x,
                     y: place.y,
                     size: person.size,
-                    hue: person.hue,
+                    tint: person.tint(),
                     jump: person.jump,
                     color: person.color,
                     mirror: person.mirror,
                     // The set draws everyone without a look of their own.
-                    look: self
-                        .look_of(person)
-                        .filter(|look| self.config.set.as_deref() != Some(*look)),
-                    idle: view_image(self.idle_image(id, person), person),
+                    look: look.filter(|look| self.config.set.as_deref() != Some(*look)),
+                    options: look
+                        .map(|look| self.person_options(id, person, look))
+                        .into_iter()
+                        .flatten()
+                        .map(|(option, value, _)| (option.id.as_str(), value))
+                        .collect(),
+                    badge: if state_image.is_some() {
+                        None
+                    } else {
+                        view_badge(&self.config.badges, presence)
+                    },
+                    idle: view_image(state_image.unwrap_or_else(|| self.idle_image(id, person))),
                     talk: person
                         .speaking_image
                         .clone()
-                        .map(|file| view_image(ImageRef::Custom(file), person)),
-                    badge: view_badge(&self.config.badges, presence),
+                        .map(|file| view_image(ImageRef::Custom(file))),
                 }
             })
             .collect();
@@ -508,6 +598,17 @@ impl Scene {
                         .look_of(&config)
                         .filter(|look| *look != IMAGE_LOOK)
                         .map(str::to_owned),
+                    options: self
+                        .look_of(&config)
+                        .map(|look| self.person_options(&id, &config, look))
+                        .into_iter()
+                        .flatten()
+                        .map(|(option, value, is_chosen)| PanelOption {
+                            option: option.clone(),
+                            value,
+                            is_chosen,
+                        })
+                        .collect(),
                     config,
                     id,
                 }
@@ -579,6 +680,35 @@ impl Scene {
             .as_deref()
             .or(config.set.as_deref())
             .or(config.look.as_deref())
+    }
+
+    /// What can be changed in a look.
+    fn options_of(&self, look: &str) -> &[LookOption] {
+        if let Some(design) = designs::built_in(look) {
+            return design.options();
+        }
+        let mut designs = self.config.designs.iter();
+        designs
+            .find(|design| design.id == look)
+            .map_or(&[], |design| &design.options)
+    }
+
+    /// Every option of a look with the value of a person, and whether they chose it.
+    fn person_options<'a>(
+        &'a self,
+        id: &str,
+        person: &PersonConfig,
+        look: &str,
+    ) -> Vec<(&'a LookOption, Value, bool)> {
+        let chosen = person.options.get(look);
+        self.options_of(look)
+            .iter()
+            .map(|option| {
+                let chosen = chosen.and_then(|values| values.get(&option.id));
+                let is_chosen = chosen.is_some_and(|value| option.accepts(value));
+                (option, option.value(id, chosen), is_chosen)
+            })
+            .collect()
     }
 
     /// Reads the saved designs again and returns the ones without pictures.
@@ -663,15 +793,21 @@ impl Scene {
 }
 
 /// Only the base image is recolored.
-fn view_image(image: ImageRef, person: &PersonConfig) -> ImageView {
+fn view_image(image: ImageRef) -> ImageView {
     ImageView {
         url: image.url(),
-        hue: if image == ImageRef::Base {
-            person.hue
-        } else {
-            0
-        },
+        tinted: image == ImageRef::Base,
     }
+}
+
+/// Their image for being muted or deafened, if they have one.
+fn state_image(person: &PersonConfig, presence: Presence) -> Option<ImageRef> {
+    let file = match presence {
+        Presence { deafened: true, .. } => &person.deafened_image,
+        Presence { muted: true, .. } => &person.muted_image,
+        _ => &None,
+    };
+    file.clone().map(ImageRef::Custom)
 }
 
 /// Deafened people are also muted, so only the most important badge is shown.
@@ -837,6 +973,7 @@ mod tests {
             name: id.into(),
             kind,
             traits: designs::Traits::of(html),
+            options: options::read(html).unwrap(),
             captured: false,
         });
     }
@@ -849,7 +986,7 @@ mod tests {
     #[test]
     fn keeps_the_color_when_a_person_comes_back() {
         let mut scene = scene_with(&[("1", "Ana"), ("2", "Beto")]);
-        let hue = people(&scene)[1]["idle"]["hue"].clone();
+        let hue = people(&scene)[1]["tint"].clone();
         scene.apply(&VoiceEvent::Left {
             user_id: "2".into(),
         });
@@ -858,7 +995,7 @@ mod tests {
         let mut restarted = Scene::new(scene.config().clone(), HashSet::new());
         assert!(!restarted.apply(&VoiceEvent::Joined(person("2", "Beto"))));
         assert!(restarted.apply(&VoiceEvent::Updated(person("2", "Roberto"))));
-        assert_eq!(people(&restarted)[0]["idle"]["hue"], hue);
+        assert_eq!(people(&restarted)[0]["tint"], hue);
     }
 
     #[test]
@@ -1082,6 +1219,7 @@ mod tests {
             name: "Robot".into(),
             kind,
             traits: designs::Traits::default(),
+            options: Vec::new(),
             captured: false,
         };
         let mut scene = scene_with(&[("1", "Ana"), ("2", "Beto")]);
@@ -1144,6 +1282,85 @@ mod tests {
         assert!(scene.uses_custom_image("z.png"));
         scene.edit_badges(BadgeChange::Kind(VoiceFlag::Deafened, BadgeKind::Hidden));
         assert_eq!(people(&scene)[0]["badge"], Value::Null);
+    }
+
+    #[test]
+    fn an_image_for_being_muted_replaces_the_icon() {
+        let mut scene = scene_with(&[("1", "Ana")]);
+        let mut ana = person("1", "Ana");
+        ana.muted = true;
+        scene.apply(&VoiceEvent::Updated(ana.clone()));
+        let usual = people(&scene)[0]["idle"]["url"].clone();
+        scene.edit("1", Change::Image(ImageSlot::Muted, Some("m.png".into())));
+        assert_eq!(people(&scene)[0]["idle"]["url"], "/images/custom/m.png");
+        assert_eq!(people(&scene)[0]["badge"], Value::Null);
+        // Without one for being deafened, the usual image comes back with its icon.
+        ana.deafened = true;
+        scene.apply(&VoiceEvent::Updated(ana.clone()));
+        assert_eq!(people(&scene)[0]["idle"]["url"], usual);
+        assert_eq!(
+            people(&scene)[0]["badge"]["url"],
+            "/overlay/badges/deafened.svg"
+        );
+        assert!(scene.uses_custom_image("m.png"));
+
+        // A look that draws the person never shows the image, so the icon stays.
+        ana.deafened = false;
+        scene.apply(&VoiceEvent::Updated(ana));
+        scene.edit("1", Change::Look(Some("luma".into())));
+        assert_eq!(
+            people(&scene)[0]["badge"]["url"],
+            "/overlay/badges/muted.svg"
+        );
+    }
+
+    #[test]
+    fn colors_are_exact() {
+        let mut scene = scene_with(&[("1", "Ana")]);
+        scene.edit("1", Change::Paint(Rgb([1, 171, 205])));
+        assert_eq!(people(&scene)[0]["tint"], "#01abcd");
+        assert_eq!(people(&scene)[0]["idle"]["tinted"], true);
+        // Grays have no hue, so the last one stays.
+        let hue = scene.config().people["1"].hue;
+        scene.edit("1", Change::Paint(Rgb([9, 9, 9])));
+        assert_eq!(scene.config().people["1"].hue, hue);
+    }
+
+    #[test]
+    fn options_belong_to_a_person_and_follow_the_look() {
+        const LOOK: &str = r##"<script type="application/json" data-options>[
+            { "id": "hat", "name": "Hat", "type": "choice", "default": "none",
+              "choices": [{ "id": "none", "name": "No" }, { "id": "cap", "name": "Cap" }] }
+        ]</script>"##;
+        let mut scene = scene_with(&[("1", "Ana"), ("2", "Beto")]);
+        let cap = || Some(options::Value::Text("cap".into()));
+        assert!(!scene.edit("1", Change::Option("hat".into(), cap())));
+        save_design(&mut scene, DesignKind::Look, "a1", LOOK);
+        scene.select_design(DesignKind::Look, Some("a1".into()));
+        assert_eq!(people(&scene)[0]["options"]["hat"], "none");
+        assert!(scene.edit("1", Change::Option("hat".into(), cap())));
+        assert!(!scene.edit("1", Change::Option("shoes".into(), cap())));
+        assert!(!scene.edit(
+            "1",
+            Change::Option("hat".into(), Some(options::Value::Number(3)))
+        ));
+        assert_eq!(people(&scene)[0]["options"]["hat"], "cap");
+        assert_eq!(people(&scene)[1]["options"]["hat"], "none");
+        assert!(scene.panel_people()[0].options[0].is_chosen);
+
+        // A new version of the look keeps what was chosen.
+        let mut newer = scene.config().designs[0].clone();
+        newer.id = "a2".into();
+        scene.save_design(newer, Some("a1"));
+        assert_eq!(people(&scene)[0]["options"]["hat"], "cap");
+        scene.edit("1", Change::ResetOptions);
+        assert_eq!(people(&scene)[0]["options"]["hat"], "none");
+
+        let mut own = scene.config().designs[0].clone();
+        own.id = "a3".into();
+        scene.save_look_for(own, "2");
+        assert_eq!(scene.config().look.as_deref(), Some("a2"));
+        assert_eq!(people(&scene)[1]["look"], "a3");
     }
 
     #[test]

@@ -9,11 +9,12 @@ use std::{
     process,
     rc::{Rc, Weak},
     thread,
-    time::Duration,
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use slint::winit_030::{
-    WinitWindowAccessor,
+    EventResult, WinitWindowAccessor,
+    winit::event::WindowEvent,
     winit::platform::windows::{Color, CornerPreference, WindowExtWindows},
 };
 use slint::{CloseRequestResponse, ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
@@ -28,12 +29,15 @@ use self::thumbnails::{Portraits, Thumbnail, ThumbnailCache};
 use crate::{
     app::{self, Command, ImageTarget, PanelState},
     autostart,
+    color::Rgb,
     config::{self, Align, Canvas, Corner, ImageSource, Layout, Place, Row, Theme, VoiceFlag},
     credentials::AppCredentials,
     designs::{self, DesignKind, DesignStore, Picture, SavedDesign},
     i18n::{Language, tr},
     images::{BASE_IMAGE, EXTENSIONS, ImageStore},
-    scene::{BadgeChange, Change, ImageSlot, PanelPerson},
+    models,
+    options::{Kind, Value},
+    scene::{BadgeChange, Change, ImageSlot, PanelOption, PanelPerson},
     update::{UpdateState, UpdateStatus, Updater},
 };
 
@@ -116,11 +120,29 @@ impl Backend {
     }
 
     fn pick_design(&self, kind: DesignKind) {
+        let (filter, extensions): (_, &[&str]) = match kind {
+            DesignKind::Look => look_files(),
+            DesignKind::Scene | DesignKind::Set => ("HTML".into(), &["html", "htm"]),
+        };
         self.pick_file(
             tr!("Importar diseño", "Import a design", "Importar design"),
-            "HTML".into(),
-            &["html", "htm"],
+            filter,
+            extensions,
             move |path| Command::ImportDesign(kind, path),
+        );
+    }
+
+    fn pick_look_for(&self, person: String) {
+        let (filter, extensions) = look_files();
+        self.pick_file(
+            tr!(
+                "Importar un aspecto para esta persona",
+                "Import a look for this person",
+                "Importar um visual para esta pessoa"
+            ),
+            filter,
+            extensions,
+            move |path| Command::ImportLookFor { person, path },
         );
     }
 
@@ -143,6 +165,18 @@ impl Backend {
             }
         });
     }
+}
+
+/// A look is a model or a page.
+fn look_files() -> (String, &'static [&'static str]) {
+    (
+        tr!(
+            "Modelo 3D (.glb) o HTML",
+            "3D model (.glb) or HTML",
+            "Modelo 3D (.glb) ou HTML"
+        ),
+        &[models::EXTENSION, "html", "htm"],
+    )
 }
 
 struct OpenPanel {
@@ -217,6 +251,7 @@ impl PanelHost {
         window.set_overlay_url(self.backend.overlay_url().into());
         window.set_autostart(autostart::is_enabled());
         window.set_people(ModelRc::new(VecModel::<PersonItem>::default()));
+        window.set_person_options(ModelRc::new(VecModel::<OptionItem>::default()));
         let mut state = self.backend.state.clone();
         // Set before the first frame, so the window never flashes.
         window.set_theme(to_theme_kind(state.borrow().theme));
@@ -297,7 +332,15 @@ fn follow_live(window: &Panel, host: &Rc<PanelHost>) -> slint::Timer {
     };
     let timer = slint::Timer::default();
     timer.start(slint::TimerMode::Repeated, LIVE_INTERVAL, sync.clone());
+    let at_once = sync.clone();
     window.on_live_changed(sync);
+    // Without waiting for the timer, so it comes back together with the window.
+    window.window().on_winit_window_event(move |_, event| {
+        if matches!(event, WindowEvent::Focused(true) | WindowEvent::Resized(_)) {
+            slint::Timer::single_shot(Duration::ZERO, at_once.clone());
+        }
+        EventResult::Propagate
+    });
     timer
 }
 
@@ -310,6 +353,12 @@ fn answer_live(window: &Panel, app: &Backend, live: &RefCell<LivePreview>, messa
             {
                 eprintln!("Could not reach the preview: {error}");
             }
+        }
+        Message::Drawn => {
+            if let Ok(mut live) = live.try_borrow_mut() {
+                live.page_is_drawn();
+            }
+            window.invoke_live_changed();
         }
         Message::Focus => {
             if let Ok(live) = live.try_borrow() {
@@ -682,6 +731,10 @@ fn kind_of(page: Page) -> DesignKind {
 
 /// Opens the editor. An empty ID starts a new design.
 fn open_editor(window: &Panel, store: &DesignStore, id: &str) {
+    open_editor_with(window, store, id, kind_of(window.get_page()).template());
+}
+
+fn open_editor_with(window: &Panel, store: &DesignStore, id: &str, template: &str) {
     let kind = kind_of(window.get_page());
     let designs = match kind {
         DesignKind::Scene => window.get_scenes(),
@@ -690,7 +743,7 @@ fn open_editor(window: &Panel, store: &DesignStore, id: &str) {
     };
     let design = find_design(&designs, Some(id));
     let html = if id.is_empty() {
-        kind.template().into()
+        template.into()
     } else {
         store.read(id).unwrap_or_default()
     };
@@ -755,13 +808,64 @@ fn apply_state(window: &Panel, state: &PanelState, portraits: Vec<Portraits>) {
             select_first(window);
         }
     }
+    apply_options(window, state);
+}
+
+/// Shows what can be changed in the look of the selected person.
+fn apply_options(window: &Panel, state: &PanelState) {
+    let id = window.get_current().id;
+    let person = state
+        .people
+        .iter()
+        .find(|person| window.get_has_current() && id == person.id);
+    let options = person.map_or(&[][..], |person| &person.options);
+    update_model(
+        &window.get_person_options(),
+        options.iter().map(to_option_item).collect(),
+    );
+}
+
+fn to_option_item(shown: &PanelOption) -> OptionItem {
+    let option = &shown.option;
+    let mut item = OptionItem {
+        id: option.id.as_str().into(),
+        name: option.name.text().into(),
+        chosen: shown.is_chosen,
+        ..OptionItem::default()
+    };
+    match (&option.kind, &shown.value) {
+        (Kind::Color { .. }, Value::Text(text)) => {
+            item.kind = OptionKind::Color;
+            item.color = to_color(Rgb::parse(text).unwrap_or(Rgb::BASE));
+            item.text = text.into();
+        }
+        (Kind::Choice { choices, .. }, Value::Text(id)) => {
+            item.kind = OptionKind::Choice;
+            let choice = choices.iter().find(|choice| choice.id == *id);
+            item.text = choice.map_or("", |choice| choice.name.text()).into();
+        }
+        (Kind::Range { min, max, step, .. }, Value::Number(value)) => {
+            item.kind = OptionKind::Range;
+            (item.minimum, item.maximum, item.step) = (*min, *max, *step);
+            item.value = *value;
+        }
+        (_, value) => {
+            item.kind = OptionKind::Toggle;
+            item.value = i32::from(*value == Value::Switch(true));
+        }
+    }
+    item
+}
+
+fn to_color(Rgb([red, green, blue]): Rgb) -> slint::Color {
+    slint::Color::from_rgb_u8(red, green, blue)
 }
 
 /// Changes rows in place, so a drag in progress is not interrupted.
-fn update_model(model: &ModelRc<PersonItem>, items: Vec<PersonItem>) {
+fn update_model<T: Clone + PartialEq + 'static>(model: &ModelRc<T>, items: Vec<T>) {
     let model = model
         .as_any()
-        .downcast_ref::<VecModel<PersonItem>>()
+        .downcast_ref::<VecModel<T>>()
         .expect("the panel always uses a VecModel");
     if model.row_count() != items.len() {
         model.set_vec(items);
@@ -782,6 +886,8 @@ fn to_item(person: &PanelPerson, portraits: Portraits, saved: &[SavedDesign]) ->
         image: Image::from_rgba8(portraits.normal),
         silent_image: Image::from_rgba8(portraits.silent),
         speaking_image: Image::from_rgba8(portraits.speaking),
+        muted_image: Image::from_rgba8(portraits.muted),
+        deafened_image: Image::from_rgba8(portraits.deafened),
         shows_image: person.look.as_deref().is_none_or(|look| {
             designs::built_in(look).map_or_else(
                 || {
@@ -798,7 +904,7 @@ fn to_item(person: &PanelPerson, portraits: Portraits, saved: &[SavedDesign]) ->
         speaking: person.speaking,
         hidden: config.hidden,
         jump: config.jump,
-        color: config.color,
+        turns_gray: config.color,
         mirror: config.mirror,
         source: match config.source {
             ImageSource::Avatar => 0,
@@ -809,7 +915,10 @@ fn to_item(person: &PanelPerson, portraits: Portraits, saved: &[SavedDesign]) ->
         shown_look: person.look.as_deref().unwrap_or_default().into(),
         has_custom_idle: config.idle_image.is_some(),
         has_speaking: config.speaking_image.is_some(),
-        hue: config.hue.into(),
+        has_muted: config.muted_image.is_some(),
+        has_deafened: config.deafened_image.is_some(),
+        color: to_color(config.tint()),
+        hex: config.tint().to_string().into(),
         size: config.size as i32,
     }
 }
@@ -889,6 +998,32 @@ fn select_first(window: &Panel) {
     select(window, &id.unwrap_or_default());
 }
 
+fn to_slot(moment: Moment) -> ImageSlot {
+    match moment {
+        Moment::Silent => ImageSlot::Idle,
+        Moment::Speaking => ImageSlot::Speaking,
+        Moment::Muted => ImageSlot::Muted,
+        Moment::Deafened => ImageSlot::Deafened,
+    }
+}
+
+/// Without an option, it is the color of the person.
+fn paint(option: &str, color: Rgb) -> Change {
+    if option.is_empty() {
+        Change::Paint(color)
+    } else {
+        Change::Option(option.into(), Some(Value::Text(color.to_string())))
+    }
+}
+
+fn find_option<'a>(state: &'a PanelState, person: &str, option: &str) -> Option<&'a PanelOption> {
+    let person = state.people.iter().find(|other| other.id == person)?;
+    person
+        .options
+        .iter()
+        .find(|shown| shown.option.id == option)
+}
+
 type PanelAction<'a> = &'a dyn Fn(&Panel, &Backend);
 
 /// Runs a callback with the window and the host while both exist.
@@ -918,19 +1053,21 @@ fn connect_callbacks(window: &Panel, host: &Rc<PanelHost>) {
 
     let run = with.clone();
     window.on_select(move |id| {
-        run(&|window, _| {
+        run(&|window, app| {
             select(window, &id);
             if window.get_has_current() {
                 window.set_saved_list(!window.get_current().present);
             }
+            apply_options(window, &app.state.borrow());
         });
     });
 
     let run = with.clone();
     window.on_show_list(move |saved| {
-        run(&|window, _| {
+        run(&|window, app| {
             window.set_saved_list(saved);
             select_first(window);
+            apply_options(window, &app.state.borrow());
         });
     });
 
@@ -946,7 +1083,59 @@ fn connect_callbacks(window: &Panel, host: &Rc<PanelHost>) {
     });
 
     let run = with.clone();
-    window.on_set_hue(move |id, hue| run(&|_, app| app.edit(&id, Change::Hue(hue as u16))));
+    window.on_paint(move |id, option, color| {
+        let color = Rgb([color.red(), color.green(), color.blue()]);
+        run(&|_, app| app.edit(&id, paint(&option, color)));
+    });
+
+    let run = with.clone();
+    window.on_paint_hex(move |id, option, text| {
+        // Half a color is not an error, only someone who is still writing.
+        if let Some(color) = Rgb::parse(&text) {
+            run(&|_, app| app.edit(&id, paint(&option, color)));
+        }
+    });
+
+    let run = with.clone();
+    window.on_set_option(move |id, option, value| {
+        run(&|_, app| {
+            let state = app.state.borrow();
+            let Some(shown) = find_option(&state, &id, &option) else {
+                return;
+            };
+            let value = match shown.option.kind {
+                Kind::Toggle { .. } => Value::Switch(value != 0),
+                _ => Value::Number(value),
+            };
+            app.edit(&id, Change::Option(option.to_string(), Some(value)));
+        });
+    });
+
+    let run = with.clone();
+    window.on_step_option(move |id, option, forward| {
+        run(&|_, app| {
+            let state = app.state.borrow();
+            let value = find_option(&state, &id, &option)
+                .and_then(|shown| shown.option.step(&shown.value, forward));
+            if value.is_some() {
+                app.edit(&id, Change::Option(option.to_string(), value));
+            }
+        });
+    });
+
+    let run = with.clone();
+    window.on_mix_options(move |id| {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |elapsed| elapsed.as_nanos() as u64);
+        run(&|_, app| app.edit(&id, Change::MixOptions(nanos)));
+    });
+
+    let run = with.clone();
+    window.on_reset_options(move |id| run(&|_, app| app.edit(&id, Change::ResetOptions)));
+
+    let run = with.clone();
+    window.on_import_look(move |id| run(&|_, app| app.pick_look_for(id.to_string())));
 
     let run = with.clone();
     window.on_set_size(move |id, size| run(&|_, app| app.edit(&id, Change::Size(size as u32))));
@@ -965,7 +1154,7 @@ fn connect_callbacks(window: &Panel, host: &Rc<PanelHost>) {
     window.on_set_flag(move |id, flag, value| {
         let change = match flag {
             Flag::Jump => Change::Jump(value),
-            Flag::Color => Change::Color(value),
+            Flag::Gray => Change::Color(value),
             Flag::Mirror => Change::Mirror(value),
             Flag::Hidden => Change::Hidden(value),
         };
@@ -991,18 +1180,14 @@ fn connect_callbacks(window: &Panel, host: &Rc<PanelHost>) {
     });
 
     let run = with.clone();
-    window.on_pick_image(move |id, speaking| {
-        let slot = if speaking {
-            ImageSlot::Speaking
-        } else {
-            ImageSlot::Idle
-        };
+    window.on_pick_image(move |id, moment| {
+        let slot = to_slot(moment);
         run(&|_, app| app.pick_image(ImageTarget::Person(id.to_string(), slot)));
     });
 
     let run = with.clone();
-    window.on_clear_speaking(move |id| {
-        run(&|_, app| app.edit(&id, Change::Image(ImageSlot::Speaking, None)));
+    window.on_clear_image(move |id, moment| {
+        run(&|_, app| app.edit(&id, Change::Image(to_slot(moment), None)));
     });
 
     let run = with.clone();
@@ -1152,6 +1337,11 @@ fn connect_design_callbacks(window: &Panel, with: &(impl Fn(PanelAction) + Clone
 
     let run = with.clone();
     window.on_edit_design(move |id| run(&|window, app| open_editor(window, &app.designs, &id)));
+
+    let run = with.clone();
+    window.on_create_3d(move || {
+        run(&|window, app| open_editor_with(window, &app.designs, "", designs::TEMPLATE_3D));
+    });
 
     let run = with.clone();
     window.on_import_design(move || {

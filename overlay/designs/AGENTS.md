@@ -10,14 +10,15 @@ scene. A set is both in one file.
 | Kind | What it is | Examples |
 | --- | --- | --- |
 | **Scene** | The place. One per overlay. People are put inside automatically. | A house, a campfire, a spaceship |
-| **Look** | How one person is drawn. The app repeats it for each person. | A star, a ghost, a round photo |
+| **Look** | How one person is drawn, in 2D or in 3D. The app repeats it for each person. | A star, a ghost, a round photo, a blocky 3D character |
 | **Set** | Everything in one file: how people are drawn and, optionally, a place. | A star of a different color for each person |
 
 Choose the kind like this:
 
 1. The character has its own way to **enter, leave or throw particles**, or the user wants
    one thing ready to use: write a **set**. Never split it into a scene and a look.
-2. Only the drawing of a person changes: write a **look**.
+2. Only the drawing of a person changes: write a **look**. For a 3D character, or one that each
+   person customizes, write a **3D look**.
 3. Only the place changes: write a **scene**.
 
 ## What the app already does
@@ -25,7 +26,7 @@ Choose the kind like this:
 Do not program any of this, and do not ask the user to edit the HTML for it:
 
 - It gives each person a color the first time they appear, and **saves it forever**. The user
-  changes it in **People** > **Color**. The design only has to use `var(--color)`.
+  changes it in **People**, to any exact color. The design only has to use `var(--color)`.
 - In **People**, the user gives anyone another look or their own image, hides them, and changes
   their size and order. With a set too: whoever has a look of their own is not drawn by the set.
 - In **Placement**, the user chooses the side of the screen, the direction and the spacing.
@@ -36,7 +37,7 @@ Designs have **no storage**. Do not use `localStorage`, lists of names or settin
 
 ## What to deliver
 
-- One self-contained HTML file per design, in UTF-8, of 10 MB at most. Under 200 KB it can
+- One self-contained HTML file per design, in UTF-8, of 15 MB at most. Under 200 KB it can
   also be edited inside the app.
 - If you can only answer in a chat, reply with the whole file in one code block. The user
   pastes it in **Sets**, **Scenes** or **Looks** > **Create** and presses **Save and use**. With a
@@ -183,10 +184,104 @@ chosen by the user, from 40 to 2000 px, so use percentages or an SVG with a `vie
   `animation-delay: calc(var(--random) * -4s)`.
 - Styles are private: they do not affect the scene or other looks, and class names never
   clash. `@font-face` does not work here.
-- Scripts are removed. Use CSS animations.
+- Scripts are removed. Use CSS animations, or write a 3D look.
 - The app also animates people when they enter and leave.
 - The app draws its own icon in a corner over muted and deafened people. The user chooses it
   in **Iconos**, so do not draw another one. Closing the eyes or lowering the head is fine.
+
+## 3D looks
+
+The app includes [Three.js](https://threejs.org) (r188). A 3D look has a script marked with
+`data-character` that builds **one** person. The app creates the camera, the lights and the
+canvas, and draws everyone at once, so do not create a renderer, a scene or a loop.
+
+```html
+<script type="application/json" data-options>
+[
+  { "id": "skin", "name": "Skin", "type": "color", "colors": ["#f2c9a1", "#7a4a2f"] },
+  { "id": "hat", "name": "Hat", "type": "choice", "choices": [
+    { "id": "none", "name": "None" }, { "id": "top", "name": "Top hat" }
+  ] }
+]
+</script>
+<script data-character>
+  loudroom.character(({ THREE, root, color, options, random, name }) => {
+    const body = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.25, 0.4),
+      new THREE.MeshStandardMaterial(),
+    );
+    body.material.color = color; // Assign it. Do not copy it.
+    body.position.y = 0.45;
+    root.add(body);
+    return {
+      update({ time, delta, voice, speaking, muted, deafened }) {
+        body.scale.y = 1 + Math.sin(time * 14 + random * 6) * 0.1 * voice;
+      },
+    };
+  });
+</script>
+```
+
+- **Space:** the box of the person is 1 x 1. Feet at `y = 0`, head below `y = 1`, centered on
+  `x = 0` and `z = 0`, looking toward `+Z`. There is a margin of a quarter on each side for arms
+  and jumps. Anything beyond it is cut.
+- `root` is a `THREE.Group`. Add everything there.
+- `color` is the color of the person, and color options are also `THREE.Color` objects. **Use the
+  same object** in the materials, `material.color = color`, and they change by themselves when
+  the user picks another one. When any other option changes, the function runs again.
+- `random` goes from 0 to 1 and is always the same for the same person. Use it so people do not
+  move in sync.
+- `update` runs in every frame. `time` and `delta` are seconds. `voice` goes smoothly from 0,
+  silent, to 1, speaking: multiply movement by it.
+- `dispose()`, also returned, is optional. Geometries and materials are freed by the app.
+- 3D looks react to the voice by themselves. To use the jump and the gray of the app instead, add
+  `<meta data-app-effects>` to the file.
+- `MeshStandardMaterial` and `MeshLambertMaterial` get the lights of the app. The front of a
+  character then has about the exact color chosen.
+- There is no network: make textures with `THREE.DataTexture`, `THREE.CanvasTexture`, or
+  `THREE.TextureLoader` with a `data:` URL.
+- Keep it light: under 100 meshes and 20 000 triangles per person, without shadows. Share
+  geometries and textures by creating them once, outside `loudroom.character`. `THREE` is also a
+  global there.
+
+### Options for each person
+
+`data-options` holds a JSON list, of 40 at most. The app shows a control for each one in
+**People**, saves what each person has, and passes the values in `options`. They also work in the
+models described below, but not in 2D looks or sets.
+
+| `type` | Fields | Value |
+| --- | --- | --- |
+| `color` | `colors`: each person gets one of them. Or `default`. | `THREE.Color` |
+| `choice` | `choices`: list of `{ "id", "name" }`. Without `default`, each person gets one. | The `id` |
+| `range` | `min`, `max`, `step` and `default`, whole numbers | Number |
+| `toggle` | `default` | `true` or `false` |
+
+`name` is a text, or a list with the text in Spanish, English and Portuguese. Offer what tells
+people apart, such as skin, hair, clothes and accessories, and leave out `default` there, so
+everyone starts different.
+
+### Models from Blender and other programs
+
+A `.glb` file needs no code. The user imports it in **Looks**, for everyone, or in **People**, for
+one person. The app finds what it can change. To prepare the model:
+
+- Export as **glTF Binary (.glb)**, 10 MB at most, with compression (Draco, Meshopt, KTX2) off.
+  Textures inside, of 1024 px at most.
+- It looks toward `-Y` in Blender, which is `+Z` in the file. The app scales it to fit and stands
+  it on the floor. If it looks elsewhere, the user turns it in **People**.
+- **Color:** the material with `color`, `shirt` or `main` in its name takes the color of the
+  person. Materials without a texture can be changed one by one.
+- **Parts:** objects called `group:choice`, such as `hat:cap` and `hat:crown`, become a choice
+  where only one is seen. Repeated names with `.001` belong to the same choice.
+- **Animations:** `idle`, `talk` and `muted` play in each state. The user can choose others.
+  Without `talk`, the whole model bounces while speaking.
+
+### Three.js in scenes and sets
+
+Scenes and sets can use it too, with `import * as THREE from 'three'` in a
+`<script type="module">`. There you create the renderer, the camera and the loop. It draws the
+place or the effects. For characters, a 3D look is easier and lighter.
 
 ## Sets
 
@@ -261,7 +356,7 @@ For a few, use CSS inside the drawing. For trails and bursts, use a script in a 
 The app takes a picture of each saved design, about 4 seconds after loading it, with sample
 people. Two seconds before, some of them start to speak. The design must look finished by
 then, without waiting for a click or a long introduction. Looks and sets are also photographed
-with a single person, with a hue of 0 (red), and the app recolors that picture.
+with a single person, in red (`#f04c4c`), and the app recolors that picture.
 
 ## Before you finish
 

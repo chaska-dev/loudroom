@@ -5,8 +5,11 @@
 /** Must match `IMAGE_LOOK` in src/designs.rs. */
 const IMAGE_LOOK = 'image';
 
-/** Returns `show(scene)`, which loads a scene or removes it, and `update(state)`. */
-export function createFrameHost(container) {
+/**
+ * Returns `show(scene)`, which loads a scene or removes it, and `update(state)`. `onDrawn` is
+ * called when a scene shows its people for the first time.
+ */
+export function createFrameHost(container, onDrawn = () => {}) {
   let frame;
   let currentScene = null;
   let isReady = false;
@@ -16,7 +19,9 @@ export function createFrameHost(container) {
   let delivered = new Set();
 
   addEventListener('message', (event) => {
-    if (!frame || event.source !== frame.contentWindow || event.data?.type !== 'ready') return;
+    if (!frame || event.source !== frame.contentWindow) return;
+    if (event.data?.type === 'drawn') onDrawn();
+    if (event.data?.type !== 'ready') return;
     isReady = true;
     delivered = new Set();
     send();

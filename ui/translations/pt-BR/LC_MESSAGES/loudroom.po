@@ -112,9 +112,6 @@ msgstr "Desenhe uma pessoa com HTML e CSS. Use var(--color) para a cor e .speaki
 msgid "El lugar donde aparece tu gente. Al elegir una, todos entran solos."
 msgstr "O lugar onde as pessoas aparecem. Ao escolher uma, todos entram sozinhos."
 
-msgid "Sirve para todos. En Personas puedes darle otro a alguien."
-msgstr "Vale para todos. Em Pessoas você pode dar outro a alguém."
-
 msgid "Personas"
 msgstr "Pessoas"
 
@@ -169,14 +166,8 @@ msgstr "Testar voz"
 msgid "Común"
 msgstr "Comum"
 
-msgid "Color"
-msgstr "Cor"
-
 msgid "Sus imágenes"
 msgstr "Imagens"
-
-msgid "Quitar la imagen al hablar"
-msgstr "Remover a imagem ao falar"
 
 msgid "Callado"
 msgstr "Em silêncio"
@@ -186,9 +177,6 @@ msgstr "Própria"
 
 msgid "Muñeco"
 msgstr "Boneco"
-
-msgid "Pulsa una para cambiarla. Hasta 10 MB."
-msgstr "Clique para trocar. Até 10 MB."
 
 msgid "En pantalla"
 msgstr "Na tela"
@@ -420,3 +408,36 @@ msgstr "No OBS, adicione uma fonte Navegador com esta URL e este tamanho."
 
 msgid "Con 30, las animaciones se ven fluidas y tu PC trabaja menos."
 msgstr "Com 30, as animações ficam fluidas e seu PC trabalha menos."
+
+msgid "Tono de {}"
+msgstr "Tom de {}"
+
+msgid "Matiz de {}"
+msgstr "Matiz de {}"
+
+msgid "Quitar la imagen: {}"
+msgstr "Remover a imagem: {}"
+
+msgid "{}: anterior"
+msgstr "{}: anterior"
+
+msgid "{}: siguiente"
+msgstr "{}: próximo"
+
+msgid "Su color"
+msgstr "Sua cor"
+
+msgid "Personalizar"
+msgstr "Personalizar"
+
+msgid "Al azar"
+msgstr "Aleatório"
+
+msgid "Volver a como venía"
+msgstr "Voltar ao original"
+
+msgid "Crear en 3D"
+msgstr "Criar em 3D"
+
+msgid "Sirve para todos. En Personas puedes darle otro a alguien. Importa HTML o un modelo 3D (.glb)."
+msgstr "Serve para todos. Em Pessoas você pode dar outro a alguém. Importe HTML ou um modelo 3D (.glb)."

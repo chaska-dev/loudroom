@@ -1,7 +1,7 @@
 [package]
 name = "loudroom"
 description = "Reactive voice overlay for OBS"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/chaska-dev/loudroom"
@@ -10,6 +10,7 @@ publish = false
 
 [dependencies]
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "ws"] }
+base64 = "0.22"
 image = { version = "0.25", default-features = false, features = ["png", "gif", "webp"] }
 keyring = { version = "3", default-features = false, features = ["windows-native"] }
 reqwest = { version = "0.12", default-features = false, features = ["native-tls"] }

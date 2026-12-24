@@ -8,7 +8,8 @@ import { createFrameHost } from './frame-host.js';
 const SCENE = { width: 1920, height: 1080 };
 const PORTRAIT = 400;
 const SPEAK_AFTER_MS = 2600;
-const HUES = [0, 210, 130, 45, 290];
+/** The first one must match `Rgb::DRAWING` in src/color.rs. */
+const COLORS = ['#f04c4c', '#4c9ef0', '#4cf067', '#f0c74c', '#db4cf0'];
 
 const parameters = new URLSearchParams(location.search);
 const kind = parameters.get('kind');
@@ -25,12 +26,12 @@ function samplePerson(index, options) {
     x: 0,
     y: 0,
     size: PORTRAIT,
-    hue: HUES[index],
+    tint: COLORS[index],
     jump: false,
     color: false,
     mirror: false,
     look: null,
-    idle: { url: '/images/base.png', hue: HUES[index] },
+    idle: { url: '/images/base.png', tinted: true },
     talk: null,
     badge: null,
     ...options,
@@ -67,7 +68,7 @@ if (kind === 'look') {
   showPortraits('none', id);
 } else {
   const size = 260;
-  const people = HUES.map((_, index) =>
+  const people = COLORS.map((_, index) =>
     samplePerson(index, { size, x: 250 + index * 290, y: SCENE.height - size - 16 }),
   );
   showTile({ left: 0, top: 0, width: 960, scene: id, size: SCENE, people, speakers: [0, 3] });

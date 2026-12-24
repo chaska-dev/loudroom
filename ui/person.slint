@@ -1,4 +1,26 @@
-export enum Flag { jump, color, mirror, hidden }
+export enum Flag { jump, gray, mirror, hidden }
+
+// Each one can have its own image.
+export enum Moment { silent, speaking, muted, deafened }
+
+export enum OptionKind { color, choice, range, toggle }
+
+// Something that the look of a person lets change.
+export struct OptionItem {
+    id: string,
+    name: string,
+    kind: OptionKind,
+    // The choice, or the code of the color.
+    text: string,
+    color: color,
+    // Toggles use 0 and 1.
+    value: int,
+    minimum: int,
+    maximum: int,
+    step: int,
+    // By the user. Otherwise it is the one they got.
+    chosen: bool,
+}
 
 export struct PersonItem {
     id: string,
@@ -7,6 +29,8 @@ export struct PersonItem {
     // Same as in the overlay, while silent and while speaking.
     silent-image: image,
     speaking-image: image,
+    muted-image: image,
+    deafened-image: image,
     // Their image is on screen. Most looks draw something else.
     shows-image: bool,
     present: bool,
@@ -15,17 +39,20 @@ export struct PersonItem {
     deafened: bool,
     hidden: bool,
     jump: bool,
-    color: bool,
+    turns-gray: bool,
     mirror: bool,
     // 0: Discord avatar, 1: custom, 2: base.
     source: int,
     has-custom-idle: bool,
     has-speaking: bool,
+    has-muted: bool,
+    has-deafened: bool,
     // Their own look: empty to follow everyone else, or "image".
     look: string,
     // Look on screen, or empty if they show their image.
     shown-look: string,
-    hue: int,
+    color: color,
+    hex: string,
     size: int,
 }
 

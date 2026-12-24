@@ -1,12 +1,12 @@
 import { loadEffects } from './effects/index.js';
 import { createFrameHost } from './frame-host.js';
 import { limitFrameRate } from './frame-rate.js';
-import { renderPeople } from './people.js';
+import { renderPeople, whenDrawn } from './people.js';
 
 const RECONNECT_DELAY_MS = 1000;
 const scene = document.querySelector('#scene');
 const stage = document.querySelector('#stage');
-const frameHost = createFrameHost(scene);
+const frameHost = createFrameHost(scene, () => editor?.drawn());
 const placement = { containerFor: () => stage };
 // The panel opens this page with its own texts. OBS opens it without them.
 const texts = Object.fromEntries(new URLSearchParams(location.search));
@@ -36,6 +36,7 @@ function renderScene(state) {
   frameHost.update({ frameRate, layout, people });
   renderPeople(frame ? [] : people, placement);
   editor?.update(state);
+  if (editor && !frame) whenDrawn().then(editor.drawn);
 }
 
 /** Fits the scene in the viewport. The scale is 1 when OBS uses the same size. */

@@ -58,6 +58,21 @@ static ASSETS: &[(&str, &str, &[u8])] = &[
     ("editor.css", CSS, include_bytes!("../overlay/editor.css")),
     ("capture.js", JS, include_bytes!("../overlay/capture.js")),
     ("frame.js", JS, include_bytes!("../overlay/frame.js")),
+    (
+        "three/three.js",
+        JS,
+        include_bytes!("../overlay/three/three.js"),
+    ),
+    (
+        "three/characters.js",
+        JS,
+        include_bytes!("../overlay/three/characters.js"),
+    ),
+    (
+        "three/model.js",
+        JS,
+        include_bytes!("../overlay/three/model.js"),
+    ),
     ("people.js", JS, include_bytes!("../overlay/people.js")),
     (
         "effects/index.js",

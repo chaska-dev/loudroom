@@ -1,7 +1,7 @@
 //! The real overlay inside the panel, drawn by WebView2, which comes with Windows 11.
 //!
 //! Its processes use much more memory than the whole app, so they only exist while
-//! the preview is on screen.
+//! the preview is on screen, and for a moment after, so it comes back at once.
 
 use std::{
     env,
@@ -29,6 +29,10 @@ use super::{LiveArea, Panel};
 
 /// Switching windows for a moment does not close the preview.
 const COVERED_DELAY: Duration = Duration::from_secs(3);
+/// How long it waits, hidden, to be on screen again.
+const KEPT: Duration = Duration::from_secs(60);
+/// Shown after this even if the page never says that it has drawn.
+const DRAWING_LIMIT: Duration = Duration::from_secs(4);
 
 /// Sent by overlay/editor.js.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -36,6 +40,8 @@ const COVERED_DELAY: Duration = Duration::from_secs(3);
 pub enum Message {
     /// The page can receive its first state.
     Ready,
+    /// The first picture is complete.
+    Drawn,
     /// The pointer was used, and the keyboard goes back to the panel.
     Focus,
     /// An empty ID selects nobody.
@@ -72,6 +78,9 @@ pub struct LivePreview {
     /// Last state received by the page.
     told: Option<PageState>,
     is_ready: bool,
+    is_drawn: bool,
+    opened: Instant,
+    hidden_since: Option<Instant>,
     covered_since: Option<Instant>,
     on_message: Rc<dyn Fn(Message)>,
 }
@@ -100,6 +109,17 @@ impl Bounds {
     }
 }
 
+impl Bounds {
+    /// Same size, but outside of the window. There it draws without being seen. Before its
+    /// first picture it is a hole that shows whatever is behind the window.
+    fn aside(self) -> Self {
+        Self {
+            x: -(self.width as i32) - 100,
+            ..self
+        }
+    }
+}
+
 impl From<Bounds> for Rect {
     fn from(bounds: Bounds) -> Self {
         Self {
@@ -123,6 +143,9 @@ impl LivePreview {
             url: String::new(),
             told: None,
             is_ready: false,
+            is_drawn: false,
+            opened: Instant::now(),
+            hidden_since: None,
             covered_since: None,
             on_message,
         }
@@ -134,11 +157,20 @@ impl LivePreview {
             .then(|| Bounds::new(&window.get_live_area(), window.window().scale_factor()))
             .flatten();
         let Some(bounds) = bounds else {
-            self.view = None;
-            self.bounds = None;
-            return Ok(());
+            return self.hide(window.get_live());
+        };
+        if self.opened.elapsed() > DRAWING_LIMIT {
+            self.is_drawn = true;
+        }
+        let bounds = if self.is_drawn && self.view.is_some() {
+            bounds
+        } else {
+            bounds.aside()
         };
         if let Some(view) = &self.view {
+            if self.hidden_since.take().is_some() {
+                view.set_visible(true)?;
+            }
             if self.bounds != Some(bounds) {
                 view.set_bounds(bounds.into())?;
             }
@@ -149,11 +181,34 @@ impl LivePreview {
             }
         } else {
             self.is_ready = false;
+            self.is_drawn = false;
+            self.opened = Instant::now();
+            self.hidden_since = None;
             self.open(window, url, bounds)?;
         }
         self.bounds = Some(bounds);
         self.url = url.into();
         self.tell(window)
+    }
+
+    /// Keeps it ready for a while, unless the user turned it off.
+    fn hide(&mut self, is_on: bool) -> Result<(), wry::Error> {
+        let Some(view) = &self.view else {
+            return Ok(());
+        };
+        let since = match self.hidden_since {
+            Some(since) => since,
+            None => {
+                view.set_visible(false)?;
+                *self.hidden_since.insert(Instant::now())
+            }
+        };
+        // Nobody saw it yet, so there is nothing to keep.
+        if !is_on || !self.is_drawn || since.elapsed() >= KEPT {
+            self.view = None;
+            self.bounds = None;
+        }
+        Ok(())
     }
 
     fn open(&mut self, window: &Panel, url: &str, bounds: Bounds) -> Result<(), wry::Error> {
@@ -187,6 +242,10 @@ impl LivePreview {
         self.is_ready = true;
         self.told = None;
         self.tell(window)
+    }
+
+    pub fn page_is_drawn(&mut self) {
+        self.is_drawn = true;
     }
 
     /// Without this, the text fields of the panel would not receive the keyboard again.
@@ -267,6 +326,7 @@ mod tests {
     fn reads_the_messages_of_the_page() {
         let read = |text| serde_json::from_str::<Message>(text).ok();
         assert_eq!(read(r#"{"type":"ready"}"#), Some(Message::Ready));
+        assert_eq!(read(r#"{"type":"drawn"}"#), Some(Message::Drawn));
         assert_eq!(
             read(r#"{"type":"place","id":"7","x":-5,"y":20}"#),
             Some(Message::Place {

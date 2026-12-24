@@ -2,7 +2,8 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
-import { DesignItem, Flag, PersonItem } from "person.slint";
+import { DesignItem, Flag, Moment, OptionItem, OptionKind, PersonItem } from "person.slint";
+import { ColorPicker, Swatch } from "color.slint";
 import { ActionButton, Choice, Heading, Label, Segments, Toggle, ValueSlider } from "widgets.slint";
 import { Drawer, DrawerColumn, DrawerMessage } from "drawer.slint";
 
@@ -119,27 +120,151 @@ component LookTile inherits Choice {
 component StateTile inherits Choice {
     in property <string> title;
     in property <image> picture;
+    // Without an image of their own, these moments use the silent one and an icon.
+    in property <bool> has-own;
+    in property <bool> is-usual;
+    in property <image> icon;
+    callback clear();
 
-    height: 104px;
     preferred-width: 0px;
     horizontal-stretch: 1;
+    vertical-stretch: 1;
     label: @tr("Cambiar la imagen: {}", root.title);
     fill: Theme.picture-fill;
     VerticalLayout {
-        padding: 8px;
-        padding-bottom: 6px;
-        spacing: 4px;
-        Image {
+        padding: 6px;
+        padding-bottom: 4px;
+        spacing: 2px;
+        Rectangle {
             vertical-stretch: 1;
-            height: 68px;
-            source: root.picture;
-            image-fit: contain;
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: root.picture;
+                image-fit: contain;
+                opacity: root.has-own || root.is-usual ? 1 : 0.55;
+            }
+            if !root.has-own && root.icon.width > 0: Rectangle {
+                x: parent.width / 2 + 8px;
+                y: parent.height - self.height;
+                width: 20px;
+                height: 20px;
+                border-radius: 10px;
+                background: Theme.screen;
+                Image {
+                    width: 16px;
+                    height: 16px;
+                    source: root.icon;
+                }
+            }
         }
         Text {
             text: root.title;
             color: Theme.text;
             font-size: 12px;
             horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+    if root.has-own: clear-touch := TouchArea {
+        x: parent.width - self.width - 2px;
+        y: 2px;
+        width: 24px;
+        height: 24px;
+        mouse-cursor: pointer;
+        accessible-role: button;
+        accessible-label: @tr("Quitar la imagen: {}", root.title);
+        accessible-action-default => { root.clear(); }
+        clicked => { root.clear(); }
+        Rectangle {
+            border-radius: Theme.radius - 2px;
+            background: clear-touch.has-hover ? Theme.line : transparent;
+            Image {
+                width: 14px;
+                height: 14px;
+                source: Icons.close;
+                colorize: Theme.text;
+            }
+        }
+    }
+}
+
+component StepButton {
+    in property <string> label;
+    in property <image> icon;
+    callback clicked();
+
+    width: 26px;
+    height: 28px;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    Rectangle {
+        border-radius: Theme.radius - 2px;
+        border-width: focus.has-focus ? 2px : 0px;
+        border-color: Theme.accent-line;
+        background: touch.has-hover ? Theme.line : transparent;
+        Image {
+            width: 14px;
+            height: 14px;
+            source: root.icon;
+            colorize: Theme.text;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            focus.focus();
+            root.clicked();
+        }
+    }
+}
+
+component ChoiceRow {
+    in property <OptionItem> option;
+    callback step(bool);
+
+    height: 48px;
+    VerticalLayout {
+        spacing: 2px;
+        Label { text: root.option.name; overflow: elide; }
+        Rectangle {
+            height: 30px;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.line;
+            background: Theme.background;
+            HorizontalLayout {
+                padding: 1px;
+                StepButton {
+                    label: @tr("{}: anterior", root.option.name);
+                    icon: Icons.left;
+                    clicked => { root.step(false); }
+                }
+                Text {
+                    text: root.option.text;
+                    color: Theme.text;
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                StepButton {
+                    label: @tr("{}: siguiente", root.option.name);
+                    icon: Icons.right;
+                    clicked => { root.step(true); }
+                }
+            }
         }
     }
 }
@@ -149,6 +274,8 @@ export component PeopleDrawer inherits Drawer {
     in property <PersonItem> person;
     in property <bool> has-person;
     in property <[DesignItem]> looks;
+    // What the look of this person lets change.
+    in property <[OptionItem]> options;
     // Draws everyone without a look of their own.
     in property <DesignItem> common;
     // Lists the people who were here before, instead of the ones in the channel.
@@ -157,12 +284,19 @@ export component PeopleDrawer inherits Drawer {
     callback show-list(bool);
     callback remove();
     callback set-look(string);
-    callback set-hue(int);
+    // An empty option means the color of the person.
+    callback paint(string, color);
+    callback paint-hex(string, string);
+    callback set-option(string, int);
+    callback step-option(string, bool);
+    callback mix-options();
+    callback reset-options();
+    callback import-look();
     callback set-size(int);
     callback set-source(int);
     callback set-flag(Flag, bool);
-    callback pick-image(bool);
-    callback clear-speaking();
+    callback pick-image(Moment);
+    callback clear-image(Moment);
     callback move(bool);
     callback simulate();
 
@@ -170,6 +304,14 @@ export component PeopleDrawer inherits Drawer {
     property <string> removing;
     property <bool> confirming: root.removing != "" && root.removing == root.person.id;
     property <bool> has-color: root.person.source == 2 || root.person.shown-look != "";
+
+    // Option painted by the picker, or -1 for the color of the person.
+    property <int> painting: -1;
+    property <bool> paints-option: root.painting >= 0 && root.painting < root.options.length && root.options[root.painting].kind == OptionKind.color;
+    property <string> painted-id: root.paints-option ? root.options[root.painting].id : "";
+    property <string> painted-name: root.paints-option ? root.options[root.painting].name : @tr("Su color");
+    property <string> person-key: root.person.id + root.person.shown-look;
+    changed person-key => { root.painting = -1; }
 
     Timer {
         interval: 4s;
@@ -265,14 +407,14 @@ export component PeopleDrawer inherits Drawer {
                 property <length> room: self.width - 12px;
                 property <int> columns: max(3, floor((self.room + 6px) / 68px));
                 property <length> tile: (self.room - (self.columns - 1) * 6px) / self.columns;
-                height: root.has-color ? 124px : 180px;
+                height: 212px;
                 content-width: self.width;
-                content-height: ceil((root.looks.length + 1) / self.columns) * 78px - 6px;
+                content-height: ceil((root.looks.length + 2) / self.columns) * 72px - 6px;
                 LookTile {
                     x: 0;
                     y: 0;
                     width: tiles.tile;
-                    height: 72px;
+                    height: 66px;
                     label: @tr("Común");
                     icon: Icons.look;
                     thumbnail: root.common.portrait;
@@ -283,9 +425,9 @@ export component PeopleDrawer inherits Drawer {
                 for look[index] in root.looks: LookTile {
                     property <string> choice: look.id == "" ? "image" : look.id;
                     x: mod(index + 1, tiles.columns) * (tiles.tile + 6px);
-                    y: floor((index + 1) / tiles.columns) * 78px;
+                    y: floor((index + 1) / tiles.columns) * 72px;
                     width: tiles.tile;
-                    height: 72px;
+                    height: 66px;
                     label: look.name;
                     thumbnail: look.thumbnail;
                     has-thumbnail: look.has-thumbnail;
@@ -293,48 +435,161 @@ export component PeopleDrawer inherits Drawer {
                     selected: root.person.look == self.choice;
                     clicked => { root.set-look(self.choice); }
                 }
+                LookTile {
+                    property <int> place: root.looks.length + 1;
+                    x: mod(self.place, tiles.columns) * (tiles.tile + 6px);
+                    y: floor(self.place / tiles.columns) * 72px;
+                    width: tiles.tile;
+                    height: 66px;
+                    label: @tr("Importar");
+                    icon: Icons.import;
+                    clicked => { root.import-look(); }
+                }
             }
-            if root.has-color: ValueSlider {
-                label: @tr("Color");
-                unit: "°";
-                minimum: 0;
-                maximum: 359;
-                step: 5;
-                value: root.person.hue;
-                // The base image is red, so its own color is at zero degrees.
-                track: @linear-gradient(90deg, #f04854 0%, #b98a00 17%, #3fa000 33%, #00a38f 50%, #2f8cff 67%, #c04ce8 83%, #f04854 100%);
-                changed(value) => { root.set-hue(value); }
+        }
+
+        if root.has-person && root.has-color: Rectangle {
+            width: 226px;
+            VerticalLayout {
+                padding: 16px;
+                padding-left: 20px;
+                padding-right: 20px;
+                spacing: 10px;
+                Heading {
+                    text: root.painted-name;
+                    overflow: elide;
+                }
+                if root.options.length > 0: HorizontalLayout {
+                    alignment: start;
+                    spacing: 2px;
+                    Swatch {
+                        label: @tr("Su color");
+                        value: root.person.color;
+                        selected: !root.paints-option;
+                        clicked => { root.painting = -1; }
+                    }
+                    for option[index] in root.options: HorizontalLayout {
+                        if option.kind == OptionKind.color: Swatch {
+                            label: option.name;
+                            value: option.color;
+                            selected: root.painting == index;
+                            clicked => { root.painting = index; }
+                        }
+                    }
+                }
+                ColorPicker {
+                    vertical-stretch: 1;
+                    label: root.painted-name;
+                    subject: root.person-key + root.painted-id;
+                    value: root.paints-option ? root.options[root.painting].color : root.person.color;
+                    hex: root.paints-option ? root.options[root.painting].text : root.person.hex;
+                    picked(color) => { root.paint(root.painted-id, color); }
+                    typed(text) => { root.paint-hex(root.painted-id, text); }
+                }
+            }
+            Rectangle {
+                x: 0;
+                width: 1px;
+                background: Theme.line;
+            }
+        }
+
+        if root.has-person && root.options.length > 0: DrawerColumn {
+            HorizontalLayout {
+                height: 34px;
+                spacing: 6px;
+                Heading {
+                    text: @tr("Personalizar");
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+                ActionButton {
+                    text: @tr("Al azar");
+                    icon: Icons.dice;
+                    compact: true;
+                    clicked => { root.mix-options(); }
+                }
+                ActionButton {
+                    text: @tr("Volver a como venía");
+                    icon: Icons.undo;
+                    compact: true;
+                    clicked => { root.reset-options(); }
+                }
+            }
+            options-scroll := ScrollView {
+                height: 212px;
+                content-width: self.visible-width;
+                VerticalLayout {
+                    alignment: start;
+                    padding-right: 12px;
+                    for option in root.options: VerticalLayout {
+                        // Colors are in their own column.
+                        if option.kind == OptionKind.choice: VerticalLayout {
+                            padding-bottom: 8px;
+                            ChoiceRow {
+                                option: option;
+                                step(forward) => { root.step-option(option.id, forward); }
+                            }
+                        }
+                        if option.kind == OptionKind.range: ValueSlider {
+                            label: option.name;
+                            minimum: option.minimum;
+                            maximum: option.maximum;
+                            step: option.step;
+                            value: option.value;
+                            changed(value) => { root.set-option(option.id, value); }
+                        }
+                        if option.kind == OptionKind.toggle: Toggle {
+                            label: option.name;
+                            checked: option.value == 1;
+                            toggled(value) => { root.set-option(option.id, value ? 1 : 0); }
+                        }
+                    }
+                }
             }
         }
 
         // With a look that draws them, their images change nothing.
         if root.has-person && root.person.shows-image: DrawerColumn {
+            Heading { text: @tr("Sus imágenes"); overflow: elide; }
             HorizontalLayout {
-                height: 34px;
-                Heading {
-                    text: @tr("Sus imágenes");
-                    vertical-alignment: center;
-                    horizontal-stretch: 1;
-                    overflow: elide;
-                }
-                if root.person.has-speaking: ActionButton {
-                    text: @tr("Quitar la imagen al hablar");
-                    icon: Icons.trash;
-                    compact: true;
-                    clicked => { root.clear-speaking(); }
-                }
-            }
-            HorizontalLayout {
+                height: 88px;
                 spacing: 8px;
                 StateTile {
                     title: @tr("Callado");
                     picture: root.person.silent-image;
-                    clicked => { root.pick-image(false); }
+                    has-own: root.person.source == 1;
+                    is-usual: true;
+                    clear => { root.set-source(0); }
+                    clicked => { root.pick-image(Moment.silent); }
                 }
                 StateTile {
                     title: @tr("Hablando");
                     picture: root.person.speaking-image;
-                    clicked => { root.pick-image(true); }
+                    has-own: root.person.has-speaking;
+                    clear => { root.clear-image(Moment.speaking); }
+                    clicked => { root.pick-image(Moment.speaking); }
+                }
+            }
+            HorizontalLayout {
+                height: 88px;
+                spacing: 8px;
+                StateTile {
+                    title: @tr("Silenciado");
+                    picture: root.person.muted-image;
+                    has-own: root.person.has-muted;
+                    icon: @image-url("../overlay/badges/muted.svg");
+                    clear => { root.clear-image(Moment.muted); }
+                    clicked => { root.pick-image(Moment.muted); }
+                }
+                StateTile {
+                    title: @tr("Ensordecido");
+                    picture: root.person.deafened-image;
+                    has-own: root.person.has-deafened;
+                    icon: @image-url("../overlay/badges/deafened.svg");
+                    clear => { root.clear-image(Moment.deafened); }
+                    clicked => { root.pick-image(Moment.deafened); }
                 }
             }
             Segments {
@@ -342,15 +597,11 @@ export component PeopleDrawer inherits Drawer {
                 current: root.person.source;
                 selected(index) => {
                     if (index == 1 && !root.person.has-custom-idle) {
-                        root.pick-image(false);
+                        root.pick-image(Moment.silent);
                     } else {
                         root.set-source(index);
                     }
                 }
-            }
-            Label {
-                text: @tr("Pulsa una para cambiarla. Hasta 10 MB.");
-                overflow: elide;
             }
         }
 
@@ -393,8 +644,8 @@ export component PeopleDrawer inherits Drawer {
                 }
                 Toggle {
                     label: @tr("Gris hasta que habla");
-                    checked: root.person.color;
-                    toggled(value) => { root.set-flag(Flag.color, value); }
+                    checked: root.person.turns-gray;
+                    toggled(value) => { root.set-flag(Flag.gray, value); }
                 }
                 Toggle {
                     label: @tr("Mirar al otro lado");

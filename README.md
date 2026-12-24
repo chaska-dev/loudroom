@@ -99,13 +99,18 @@ Keep Loudroom open while you stream. Closing its window leaves it in the tray.
 
 ## Features
 
-- **Discord avatars by default**, or your own PNG, GIF or WebP for each person, with a
-  different image for when they speak.
+- **Discord avatars by default**, or your own PNG, GIF or WebP for each person, with
+  different images for when they speak, are muted or are deafened.
 - **Sets**: a scene and a look in one file, which you create or import. You can still give
   someone a different look.
 - **Scenes and looks**: a place for everyone and a drawing for each
   person. Any look works in any scene.
-- **A color for each person**, saved so it is always the same.
+- **3D characters** made with Three.js. Each person has their own skin, hair, clothes and
+  accessories, by hand or at random.
+- **Your own Blender models**: import a `.glb` for everyone or for a single person, and change
+  its colors, parts and animations.
+- **An exact color for each person**, with a picker or its hexadecimal code, saved so it is
+  always the same.
 - **Automatic row**: nine positions, horizontal or vertical, reversed order, spacing and
   margin. Or drag each person wherever you want.
 - **Icons for muted and deafened people**: the ones included, a symbol or your own image.
@@ -125,6 +130,10 @@ Sets, scenes and looks are HTML files. Press **Create** in any gallery to write 
 or **Import** to bring a file. **Copy guide for AI** copies a guide you can paste
 to an AI agent to ask for a design. The same guide is in
 [`overlay/designs/AGENTS.md`](overlay/designs/AGENTS.md).
+
+For a 3D character, press **Create in 3D** in **Looks**, or import a `.glb` model exported from Blender
+without compression, of up to 10 MB. The guide explains how to name its parts, colors and
+animations so they can be changed in **People**.
 
 To show your designs in the panel, the app takes a picture of them with Edge, Chrome or Brave,
 without opening a window. Without any of them, you see an icon instead.
@@ -214,7 +223,8 @@ Made with ❤️ by [chaska](https://github.com/chaska-dev).
 
 The interface is built with [Slint] under its royalty-free license. The headings use
 [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), under the
-[SIL Open Font License](ui/fonts/OFL.txt).
+[SIL Open Font License](ui/fonts/OFL.txt). The 3D characters use [Three.js](https://threejs.org), under
+the MIT license.
 
 ## License
 

@@ -4,11 +4,14 @@
 mod app;
 mod autostart;
 mod capture;
+mod color;
 mod config;
 mod credentials;
 mod designs;
 mod i18n;
 mod images;
+mod models;
+mod options;
 mod panel;
 mod scene;
 mod server;
