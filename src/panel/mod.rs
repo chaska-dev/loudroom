@@ -237,6 +237,11 @@ impl PanelHost {
             if let Err(error) = panel.window.show() {
                 eprintln!("Could not show the panel: {error}");
             }
+            // It may be open behind other windows.
+            panel
+                .window
+                .window()
+                .with_winit_window(|window| window.focus_window());
         }
     }
 
@@ -1363,9 +1368,9 @@ fn connect_design_callbacks(window: &Panel, with: &(impl Fn(PanelAction) + Clone
     });
 
     let run = with.clone();
-    window.on_delete_design(move || {
+    window.on_delete_design(move |id| {
         run(&|window, app| {
-            app.send(Command::DeleteDesign(window.get_editor_id().into()));
+            app.send(Command::DeleteDesign(id.to_string()));
             window.set_editor_open(false);
         });
     });

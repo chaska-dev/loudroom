@@ -117,6 +117,12 @@ pub struct Traits {
     pub is_3d: bool,
 }
 
+/// The scripts of a look do not run, except the one of a 3D character. A viewer made with its
+/// own copy of Three.js would be saved and never show anything.
+fn has_own_engine(html: &str) -> bool {
+    html.contains("WebGL") && !Traits::of(html).is_3d
+}
+
 impl Traits {
     pub fn of(html: &str) -> Self {
         // A comment can explain an attribute without using it.
@@ -405,6 +411,13 @@ impl DesignStore {
                 "O arquivo não contém HTML"
             ));
         }
+        if kind == DesignKind::Look && has_own_engine(html) {
+            return Err(tr!(
+                "Este HTML es una página completa con su propio motor 3D. Importa el .glb del personaje, o adáptalo con la guía para IA",
+                "This HTML is a whole page with its own 3D engine. Import the .glb of the character, or adapt it with the guide for AI",
+                "Este HTML é uma página completa com seu próprio motor 3D. Importe o .glb do personagem, ou adapte com o guia para IA"
+            ));
+        }
         self.save(kind, &name, html)
     }
 
@@ -468,6 +481,15 @@ pub fn built_in(id: &str) -> Option<&'static BuiltIn> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn notices_pages_with_their_own_engine() {
+        assert!(has_own_engine("<script>new THREE.WebGLRenderer()</script>"));
+        assert!(!has_own_engine(
+            "<script data-character>/* WebGL */</script>"
+        ));
+        assert!(!has_own_engine("<p>Hello</p>"));
+    }
 
     #[test]
     fn saves_imports_and_rejects_unsafe_ids() {

@@ -238,7 +238,7 @@ export component Panel inherits Window {
     callback create-3d();
     callback import-design();
     callback save-design();
-    callback delete-design();
+    callback delete-design(string);
     callback set-badge-kind(bool, BadgeKind);
     callback set-badge-text(bool, string);
     callback pick-badge-image(bool);
@@ -436,7 +436,7 @@ export component Panel inherits Window {
                 code <=> root.editor-code;
                 back => { root.editor-open = false; }
                 save => { root.save-design(); }
-                delete => { root.delete-design(); }
+                delete => { root.delete-design(root.editor-id); }
             }
         }
 
@@ -550,6 +550,7 @@ export component Panel inherits Window {
                 card-width: 256px;
                 use(id) => { root.use-design(id); }
                 edit(id) => { root.edit-design(id); }
+                delete(id) => { root.delete-design(id); }
                 create => { root.edit-design(""); }
                 import => { root.import-design(); }
                 copy-guide => { root.copy(root.guide()); }
@@ -565,6 +566,7 @@ export component Panel inherits Window {
                 card-width: 164px;
                 use(id) => { root.use-design(id); }
                 edit(id) => { root.edit-design(id); }
+                delete(id) => { root.delete-design(id); }
                 create => { root.edit-design(""); }
                 import => { root.import-design(); }
                 copy-guide => { root.copy(root.guide()); }
@@ -578,6 +580,7 @@ export component Panel inherits Window {
                 card-width: 256px;
                 use(id) => { root.use-design(id); }
                 edit(id) => { root.edit-design(id); }
+                delete(id) => { root.delete-design(id); }
                 create => { root.edit-design(""); }
                 import => { root.import-design(); }
                 copy-guide => { root.copy(root.guide()); }

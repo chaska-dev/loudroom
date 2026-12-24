@@ -30,33 +30,43 @@ Loudroom is not affiliated with Discord. The app is in English, Spanish and Port
 [Slint]: https://slint.dev
 
 <p align="center">
-  <img src="docs/screenshots/overlay.png" width="880" alt="The overlay: stars, cats and a ghost of different colors float in a starry sky, one of them speaking">
+  <img src="docs/screenshots/overlay.webp" width="880" alt="The overlay: four blocky 3D characters sit around a campfire and take turns speaking">
 </p>
+
+<p align="center">
+  <img src="docs/screenshots/house.webp" width="880" alt="The same people in the rooms of a house">
+</p>
+
+<p align="center">Animated: 3D characters around the campfire, and the same ones in the house. Any look works in any scene.</p>
+
+<p align="center">
+  <img src="docs/screenshots/en/people.webp" width="880" alt="People: pick someone, test their voice, and change their color, hair and accessories">
+</p>
+
+<p align="center">People: pick someone, test their voice, and change their color, hair and accessories</p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/en/people.png" alt="People: each person, with their look and color"></td>
     <td width="50%"><img src="docs/screenshots/en/scenes.png" alt="Scenes, the place where people appear"></td>
-  </tr>
-  <tr>
-    <td align="center">People: each person, with their look and color</td>
-    <td align="center">Scenes, the place where people appear</td>
-  </tr>
-  <tr>
     <td width="50%"><img src="docs/screenshots/en/looks.png" alt="Looks, the drawing of each person"></td>
-    <td width="50%"><img src="docs/screenshots/en/row.png" alt="Automatic row, on any side of the screen"></td>
   </tr>
   <tr>
+    <td align="center">Scenes, the place where people appear</td>
     <td align="center">Looks, the drawing of each person</td>
-    <td align="center">Automatic row, on any side of the screen</td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/screenshots/en/row.png" alt="Automatic row, on any side of the screen"></td>
     <td width="50%"><img src="docs/screenshots/en/icons-light.png" alt="Icons for muted and deafened people, light theme"></td>
-    <td width="50%"><img src="docs/screenshots/en/settings.png" alt="Settings: Discord, language, theme, updates and OBS"></td>
   </tr>
   <tr>
+    <td align="center">Automatic row, on any side of the screen</td>
     <td align="center">Icons for muted and deafened people, light theme</td>
-    <td align="center">Settings: Discord, language, theme, updates and OBS</td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/screenshots/en/settings.png" width="50%" alt="Settings: Discord, language, theme, updates and OBS"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">Settings: Discord, language, theme, updates and OBS</td>
   </tr>
 </table>
 
@@ -96,6 +106,7 @@ with their color and images, so you can set them up at any time or delete them.
 3. Give it the size of your canvas, for example 1920 x 1080. In **Settings**, set the same size.
 
 Keep Loudroom open while you stream. Closing its window leaves it in the tray.
+Open Loudroom again to bring it back.
 
 ## Features
 
@@ -114,6 +125,7 @@ Keep Loudroom open while you stream. Closing its window leaves it in the tray.
 - **Automatic row**: nine positions, horizontal or vertical, reversed order, spacing and
   margin. Or drag each person wherever you want.
 - **Icons for muted and deafened people**: the ones included, a symbol or your own image.
+- **Delete what you no longer use**: scenes, looks and sets you made or imported have a trash button.
 - **Real preview**: what you see in the panel is the overlay itself. Drag people to move or
   resize them. It turns off with one button, and by itself when you minimize the window.
 - **Light on your PC**: animations run at 24, 30 or 60 frames per second, as you choose.
@@ -129,7 +141,8 @@ Keep Loudroom open while you stream. Closing its window leaves it in the tray.
 Sets, scenes and looks are HTML files. Press **Create** in any gallery to write one,
 or **Import** to bring a file. **Copy guide for AI** copies a guide you can paste
 to an AI agent to ask for a design. The same guide is in
-[`overlay/designs/AGENTS.md`](overlay/designs/AGENTS.md).
+[`overlay/designs/AGENTS.md`](overlay/designs/AGENTS.md). It describes every window of the app, the
+files each one accepts and their limits, and how to adapt a 3D character you already have.
 
 For a 3D character, press **Create in 3D** in **Looks**, or import a `.glb` model exported from Blender
 without compression, of up to 10 MB. The guide explains how to name its parts, colors and
@@ -216,6 +229,8 @@ git push origin main v0.2.0
 | `overlay` | The page OBS loads, its effects and the included designs. |
 | `branding` | Logo files and [brand guide](branding/BRAND.md) (in Spanish). |
 | `docs` | The pictures in this README. |
+
+Agents that work on the code start at [`AGENTS.md`](AGENTS.md).
 
 ## Credits
 

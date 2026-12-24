@@ -10,6 +10,7 @@ mod credentials;
 mod designs;
 mod i18n;
 mod images;
+mod instance;
 mod models;
 mod options;
 mod panel;
@@ -21,9 +22,11 @@ mod voice;
 use std::{
     path::{Path, PathBuf},
     process::ExitCode,
+    rc::Rc,
+    sync::Arc,
 };
 
-use tokio::sync::mpsc;
+use tokio::sync::{Notify, mpsc};
 
 use crate::{
     app::{Command, Core},
@@ -107,9 +110,19 @@ fn run(options: Options) -> AppResult<()> {
         .worker_threads(2)
         .enable_all()
         .build()?;
-    let listener = runtime.block_on(server::bind(port)).map_err(|error| {
-        tr!("No se pudo usar el puerto {port}. ¿Ya está abierta la app? Revisa la bandeja.\n\n{error}", "Could not use port {port}. Is the app already open? Check the tray.\n\n{error}", "Não foi possível usar a porta {port}. O app já está aberto? Veja a bandeja.\n\n{error}")
-    })?;
+    let listener = match runtime.block_on(server::bind(port)) {
+        Ok(listener) => listener,
+        // Windows starts the app hidden, and then nobody asked for the panel.
+        Err(_) if instance::find(port, !options.hidden) => return Ok(()),
+        Err(error) => {
+            return Err(tr!("No se pudo usar el puerto {port}. Lo usa otro programa, o una versión anterior de la app. Revisa la bandeja.\n\n{error}", "Could not use port {port}. Another program is using it, or an older version of the app. Check the tray.\n\n{error}", "Não foi possível usar a porta {port}. Outro programa a usa, ou uma versão anterior do app. Veja a bandeja.\n\n{error}").into());
+        }
+    };
+    let opened_again = Arc::new(Notify::new());
+    let bell = opened_again.clone();
+    if let Err(error) = instance::listen(port, move || bell.notify_one()) {
+        eprintln!("Opening the app again will not show the panel: {error}");
+    }
 
     // The port is free, so no other copy is using the data.
     update::remove_leftovers();
@@ -154,6 +167,14 @@ fn run(options: Options) -> AppResult<()> {
         port,
     });
     let tray = host.create_tray()?;
+    let shown = Rc::downgrade(&host);
+    slint::spawn_local(async move {
+        loop {
+            opened_again.notified().await;
+            let Some(host) = shown.upgrade() else { return };
+            host.show();
+        }
+    })?;
     if !options.hidden {
         host.show();
     }

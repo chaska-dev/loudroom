@@ -30,33 +30,43 @@ Loudroom no está afiliada a Discord.
 [Slint]: https://slint.dev
 
 <p align="center">
-  <img src="docs/screenshots/overlay.png" width="880" alt="El overlay: estrellas, gatos y un fantasma de distintos colores flotan en un cielo estrellado y alguien está hablando">
+  <img src="docs/screenshots/overlay.webp" width="880" alt="El overlay: cuatro personajes 3D de bloques alrededor de una fogata hablan por turnos">
 </p>
+
+<p align="center">
+  <img src="docs/screenshots/house.webp" width="880" alt="Las mismas personas en las piezas de una casa">
+</p>
+
+<p align="center">Animado: personajes 3D en la fogata, y los mismos en la casa. Cualquier aspecto sirve en cualquier escena.</p>
+
+<p align="center">
+  <img src="docs/screenshots/es/people.webp" width="880" alt="Personas: eliges a alguien, pruebas su voz y cambias su color, peinado y accesorios">
+</p>
+
+<p align="center">Personas: eliges a alguien, pruebas su voz y cambias su color, peinado y accesorios</p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/es/people.png" alt="Personas: cada una, con su aspecto y su color"></td>
     <td width="50%"><img src="docs/screenshots/es/scenes.png" alt="Escenas, el lugar donde aparece la gente"></td>
-  </tr>
-  <tr>
-    <td align="center">Personas: cada una, con su aspecto y su color</td>
-    <td align="center">Escenas, el lugar donde aparece la gente</td>
-  </tr>
-  <tr>
     <td width="50%"><img src="docs/screenshots/es/looks.png" alt="Aspectos, el dibujo de cada persona"></td>
-    <td width="50%"><img src="docs/screenshots/es/row.png" alt="Fila automática, en cualquier lado de la pantalla"></td>
   </tr>
   <tr>
+    <td align="center">Escenas, el lugar donde aparece la gente</td>
     <td align="center">Aspectos, el dibujo de cada persona</td>
-    <td align="center">Fila automática, en cualquier lado de la pantalla</td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/screenshots/es/row.png" alt="Fila automática, en cualquier lado de la pantalla"></td>
     <td width="50%"><img src="docs/screenshots/es/icons-light.png" alt="Iconos para silenciados y ensordecidos, tema claro"></td>
-    <td width="50%"><img src="docs/screenshots/es/settings.png" alt="Ajustes: Discord, idioma, tema, actualizaciones y OBS"></td>
   </tr>
   <tr>
+    <td align="center">Fila automática, en cualquier lado de la pantalla</td>
     <td align="center">Iconos para silenciados y ensordecidos, tema claro</td>
-    <td align="center">Ajustes: Discord, idioma, tema, actualizaciones y OBS</td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/screenshots/es/settings.png" width="50%" alt="Ajustes: Discord, idioma, tema, actualizaciones y OBS"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">Ajustes: Discord, idioma, tema, actualizaciones y OBS</td>
   </tr>
 </table>
 
@@ -96,6 +106,7 @@ Entra a un canal de voz y las personas aparecerán en **Personas**. Quienes sale
 3. Ponle el tamaño de tu lienzo, por ejemplo 1920 x 1080. En **Ajustes**, usa el mismo.
 
 Deja Loudroom abierta mientras transmites. Si cierras su ventana, sigue en la bandeja.
+Para recuperarla, abre Loudroom otra vez.
 
 ## Características
 
@@ -114,6 +125,8 @@ Deja Loudroom abierta mientras transmites. Si cierras su ventana, sigue en la ba
 - **Fila automática:** nueve posiciones, horizontal o vertical, orden invertido, separación y
   margen. O arrastra a cada persona adonde quieras.
 - **Iconos para silenciados y ensordecidos:** los incluidos, un símbolo o tu propia imagen.
+- **Borra lo que ya no uses:** las escenas, los aspectos y los conjuntos que creaste o importaste
+  tienen un botón de papelera.
 - **Vista previa real:** lo que ves en el panel es el mismo overlay. Arrastra a las personas para
   moverlas o cambiar su tamaño. Se apaga con un botón, y sola cuando minimizas la ventana.
 - **Liviana para tu PC:** las animaciones van a 24, 30 o 60 cuadros por segundo, a tu elección.
@@ -129,7 +142,8 @@ Deja Loudroom abierta mientras transmites. Si cierras su ventana, sigue en la ba
 Los conjuntos, las escenas y los aspectos son archivos HTML. Pulsa **Crear** en cualquier
 galería para escribir uno, o **Importar** para traer un archivo. **Copiar guía para IA** copia
 una guía que puedes pegarle a un agente de IA para pedirle un diseño. La misma guía está en
-[`overlay/designs/AGENTS.md`](overlay/designs/AGENTS.md) (en inglés).
+[`overlay/designs/AGENTS.md`](overlay/designs/AGENTS.md) (en inglés). Describe cada ventana de la app,
+qué archivos acepta cada una y sus límites, y cómo adaptar un personaje 3D que ya tengas.
 
 Para un personaje 3D, pulsa **Crear en 3D** en **Aspectos**, o importa un modelo `.glb` exportado de
 Blender sin compresión, de hasta 10 MB. La guía explica cómo nombrar sus piezas, colores y
@@ -217,6 +231,8 @@ git push origin main v0.2.0
 | `overlay` | La página que carga OBS, sus efectos y los diseños incluidos. |
 | `branding` | Archivos del logo y [guía de marca](branding/BRAND.md). |
 | `docs` | Las imágenes de este README. |
+
+Los agentes que trabajan en el código empiezan por [`AGENTS.md`](AGENTS.md) (en inglés).
 
 ## Créditos
 

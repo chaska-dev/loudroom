@@ -13,6 +13,18 @@ component DesignCard {
     in property <ImageFit> picture-fit;
     callback use();
     callback edit();
+    callback delete();
+
+    property <bool> confirming;
+    // After a deletion, this card shows the next design.
+    property <string> shown: root.design.id;
+    changed shown => { root.confirming = false; }
+
+    Timer {
+        interval: 4s;
+        running: root.confirming;
+        triggered => { root.confirming = false; }
+    }
 
     VerticalLayout {
         spacing: 8px;
@@ -58,13 +70,13 @@ component DesignCard {
                 horizontal-stretch: 1;
                 alignment: center;
                 Text {
-                    text: root.design.name;
+                    text: root.confirming ? @tr("¿Eliminar?") : root.design.name;
                     color: Theme.text;
                     font-weight: 600;
                     overflow: elide;
                 }
                 Text {
-                    text: root.design.description;
+                    text: root.confirming ? @tr("No se puede deshacer") : root.design.description;
                     color: Theme.muted;
                     font-size: 12px;
                     overflow: elide;
@@ -75,6 +87,18 @@ component DesignCard {
                 icon: Icons.code;
                 compact: true;
                 clicked => { root.edit(); }
+            }
+            if root.design.id != "" && !root.design.built-in: ActionButton {
+                text: root.confirming ? @tr("¿Eliminar? No se puede deshacer") : @tr("Eliminar {}", root.design.name);
+                icon: Icons.trash;
+                compact: true;
+                primary: root.confirming;
+                clicked => {
+                    root.confirming = !root.confirming;
+                    if (!root.confirming) {
+                        root.delete();
+                    }
+                }
             }
         }
     }
@@ -90,6 +114,7 @@ export component GalleryDrawer inherits Drawer {
     in property <length> card-width;
     callback use(string);
     callback edit(string);
+    callback delete(string);
     // Looks can also be made with Three.js.
     in property <bool> has-3d;
     callback create();
@@ -136,6 +161,7 @@ export component GalleryDrawer inherits Drawer {
                     active: design.id == root.active;
                     use => { root.use(design.id); }
                     edit => { root.edit(design.id); }
+                    delete => { root.delete(design.id); }
                 }
             }
         }

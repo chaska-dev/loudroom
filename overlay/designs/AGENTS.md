@@ -35,6 +35,77 @@ Do not program any of this, and do not ask the user to edit the HTML for it:
 
 Designs have **no storage**. Do not use `localStorage`, lists of names or settings pages.
 
+## The app, window by window
+
+Use this to decide where each thing goes, and to tell the user which button to press. Names are in
+English, with the ones of the app in Spanish and Portuguese.
+
+| Window | What it is for | What is loaded there |
+| --- | --- | --- |
+| **People** (Personas, Pessoas) | One person at a time: look, color, options, images, size and order | Look `.html` or model `.glb` for that person only. Pictures |
+| **Placement** (Colocación, Posição) | Where the row goes, or each person by hand | Nothing |
+| **Scenes** (Escenas, Cenas) | The place, one for everyone | Scene `.html` |
+| **Looks** (Aspectos, Visuais) | The drawing of everyone who has no look of their own | Look `.html` or model `.glb` |
+| **Sets** (Conjuntos, Conjuntos) | A place and a drawing together | Set `.html` |
+| **Icons** (Iconos, Ícones) | The mark over muted and deafened people | One picture for each |
+| **Settings** (Ajustes, Ajustes) | Discord, language, theme, OBS and updates | Nothing |
+
+| File | Limits | It goes in |
+| --- | --- | --- |
+| `.html` | UTF-8, 15 MB, everything inside the file | **Import** in **Scenes**, **Looks**, **Sets** or **People** |
+| `.glb` | 10 MB, without Draco, Meshopt or KTX2 | **Import** in **Looks** or **People** |
+| PNG, GIF, WebP | 10 MB, 4096 px on each side | Images in **People** and **Icons** |
+
+Nothing else can be loaded: no `.gltf`, `.fbx`, `.vrm`, `.blend`, `.zip`, SVG, JPG or video files.
+Convert them first. A folder with several files must become a single one.
+
+### People
+
+- **In call** lists who is in the channel, and **Saved** who was there before. Everything about a
+  person is remembered.
+- Their look: **Shared** follows the one in **Looks**, **Their image** uses pictures, and the rest
+  are the saved looks. **Import** adds one just for this person.
+- **Their color**, exact, with a picker or a code such as `#e8503a`. It is `var(--color)` in 2D and
+  `color` in 3D. The other circles are the color options of a 3D look.
+- **Customize** shows the options of a 3D look, with a button for random values and another to
+  go back.
+- **Their images** appears instead, with **Their image**: one for silent, speaking, muted and
+  deafened. Only the first is needed.
+- **On screen**: order, size, jump while speaking, gray until they speak, face the other way, and
+  hide from the overlay.
+
+### Placement
+
+**In a row** has nine positions, horizontal or vertical, reversed order, spacing and distance to the
+edge. **Free** lets the user drag and resize each person in the preview. It is off while the scene has
+`data-people`, because then the scene places them.
+
+### Scenes, Looks and Sets
+
+These three are galleries. Pressing a card uses it. They share these buttons:
+
+- **Create** opens an example in the code editor. Paste the file there and press **Save and use**.
+  **Create in 3D**, only in **Looks**, opens a character made with Three.js.
+- **Import** opens a file. The kind of design is that of the window where it is imported, so a scene
+  imported in **Looks** does not work.
+- `</>` opens the code of a design, up to 200 KB. The included ones are saved as a copy.
+- The trash button deletes a design made or imported by the user. It asks first, and cannot be undone.
+- **Copy guide for AI** copies this guide.
+
+A set replaces the scene and the look for everyone. While one is in use, **Scenes** and **Looks** are
+locked. A person can still have their own look.
+
+### Icons
+
+For muted and for deafened: nothing, the included icon, a symbol (an emoji or a short text) or a
+picture. The corner and the size are shared by both.
+
+### Settings
+
+Client ID and secret of Discord, language, theme, starting with Windows, updates, and what OBS needs:
+the address of the overlay, the size of the scene and the frames per second. If a scene looks cut or
+small, check that this size and the one of the Browser source are the same.
+
 ## What to deliver
 
 - One self-contained HTML file per design, in UTF-8, of 15 MB at most. Under 200 KB it can
@@ -187,7 +258,7 @@ chosen by the user, from 40 to 2000 px, so use percentages or an SVG with a `vie
 - Scripts are removed. Use CSS animations, or write a 3D look.
 - The app also animates people when they enter and leave.
 - The app draws its own icon in a corner over muted and deafened people. The user chooses it
-  in **Iconos**, so do not draw another one. Closing the eyes or lowering the head is fine.
+  in **Icons**, so do not draw another one. Closing the eyes or lowering the head is fine.
 
 ## 3D looks
 
@@ -276,6 +347,24 @@ one person. The app finds what it can change. To prepare the model:
   where only one is seen. Repeated names with `.001` belong to the same choice.
 - **Animations:** `idle`, `talk` and `muted` play in each state. The user can choose others.
   Without `talk`, the whole model bounces while speaking.
+
+### Adapting a character that already exists
+
+The user may bring a web page that shows a model, with its own renderer, camera, lights and mouse
+controls. It cannot be imported as a look. Do one of these:
+
+1. If there is a `.glb`, use it as it is. This is enough when it only needs colors, parts and
+   animations.
+2. If the page has behavior worth keeping, such as faces, blinking or movement by code, write a 3D
+   look. Keep only the code that builds and moves the character, put its meshes in `root`, and move
+   the loop to `update`. Remove the renderer, scene, camera, lights, controls, buttons and any loader
+   from a CDN. Turn its buttons into `data-options`.
+
+A model over 10 MB is nearly always heavy because of its textures. Reduce them to 1024 px in WebP or
+JPEG, remove the meshes and animations that are not used, and export again without compression. If
+only the upper body will be seen, delete the legs: what is out of the frame still costs.
+
+Ask whether the user has the right to use the model before helping to share it.
 
 ### Three.js in scenes and sets
 

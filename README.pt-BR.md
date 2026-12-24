@@ -30,33 +30,43 @@ O Loudroom não é afiliado ao Discord. O app está em português, espanhol e in
 [Slint]: https://slint.dev
 
 <p align="center">
-  <img src="docs/screenshots/overlay.png" width="880" alt="O overlay: estrelas, gatos e um fantasma de cores diferentes flutuam em um céu estrelado e alguém está falando">
+  <img src="docs/screenshots/overlay.webp" width="880" alt="O overlay: quatro personagens 3D de blocos ao redor de uma fogueira falam um de cada vez">
 </p>
+
+<p align="center">
+  <img src="docs/screenshots/house.webp" width="880" alt="As mesmas pessoas nos quartos de uma casa">
+</p>
+
+<p align="center">Animado: personagens 3D na fogueira, e os mesmos na casa. Qualquer visual funciona em qualquer cena.</p>
+
+<p align="center">
+  <img src="docs/screenshots/pt-BR/people.webp" width="880" alt="Pessoas: escolha alguém, teste a voz e mude a cor, o penteado e os acessórios">
+</p>
+
+<p align="center">Pessoas: escolha alguém, teste a voz e mude a cor, o penteado e os acessórios</p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/pt-BR/people.png" alt="Pessoas: cada uma, com seu visual e sua cor"></td>
     <td width="50%"><img src="docs/screenshots/pt-BR/scenes.png" alt="Cenas, o lugar onde as pessoas aparecem"></td>
-  </tr>
-  <tr>
-    <td align="center">Pessoas: cada uma, com seu visual e sua cor</td>
-    <td align="center">Cenas, o lugar onde as pessoas aparecem</td>
-  </tr>
-  <tr>
     <td width="50%"><img src="docs/screenshots/pt-BR/looks.png" alt="Visuais, o desenho de cada pessoa"></td>
-    <td width="50%"><img src="docs/screenshots/pt-BR/row.png" alt="Fila automática, em qualquer lado da tela"></td>
   </tr>
   <tr>
+    <td align="center">Cenas, o lugar onde as pessoas aparecem</td>
     <td align="center">Visuais, o desenho de cada pessoa</td>
-    <td align="center">Fila automática, em qualquer lado da tela</td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/screenshots/pt-BR/row.png" alt="Fila automática, em qualquer lado da tela"></td>
     <td width="50%"><img src="docs/screenshots/pt-BR/icons-light.png" alt="Ícones para quem está mutado ou ensurdecido, tema claro"></td>
-    <td width="50%"><img src="docs/screenshots/pt-BR/settings.png" alt="Ajustes: Discord, idioma, tema, atualizações e OBS"></td>
   </tr>
   <tr>
+    <td align="center">Fila automática, em qualquer lado da tela</td>
     <td align="center">Ícones para quem está mutado ou ensurdecido, tema claro</td>
-    <td align="center">Ajustes: Discord, idioma, tema, atualizações e OBS</td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/screenshots/pt-BR/settings.png" width="50%" alt="Ajustes: Discord, idioma, tema, atualizações e OBS"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">Ajustes: Discord, idioma, tema, atualizações e OBS</td>
   </tr>
 </table>
 
@@ -97,6 +107,7 @@ com sua cor e suas imagens, para você configurar quando quiser ou excluir.
 
 Deixe o Loudroom aberto durante a transmissão. Se você fechar a janela, ele continua na
 bandeja.
+Para recuperá-la, abra o Loudroom outra vez.
 
 ## Recursos
 
@@ -115,6 +126,8 @@ bandeja.
 - **Fila automática:** nove posições, horizontal ou vertical, ordem invertida, espaçamento e
   margem. Ou arraste cada pessoa para onde quiser.
 - **Ícones para quem está mutado ou ensurdecido:** os incluídos, um símbolo ou sua imagem.
+- **Apague o que não usa mais:** as cenas, os visuais e os conjuntos que você criou ou importou têm
+  um botão de lixeira.
 - **Prévia real:** o que você vê no painel é o próprio overlay. Arraste as pessoas para movê-las
   ou mudar o tamanho. Ela se desliga com um botão, e sozinha quando você minimiza a janela.
 - **Leve para o seu PC:** as animações rodam a 24, 30 ou 60 quadros por segundo, como preferir.
@@ -130,7 +143,8 @@ bandeja.
 Os conjuntos, as cenas e os visuais são arquivos HTML. Clique em **Criar** em qualquer
 galeria para escrever um, ou em **Importar** para trazer um arquivo. **Copiar guia para IA**
 copia um guia que você pode colar em um agente de IA para pedir um design. O mesmo guia está em
-[`overlay/designs/AGENTS.md`](overlay/designs/AGENTS.md) (em inglês).
+[`overlay/designs/AGENTS.md`](overlay/designs/AGENTS.md) (em inglês). Ele descreve cada janela do app,
+quais arquivos cada uma aceita e seus limites, e como adaptar um personagem 3D que você já tenha.
 
 Para um personagem 3D, clique em **Criar em 3D** em **Visuais**, ou importe um modelo `.glb` exportado
 do Blender sem compressão, de até 10 MB. O guia explica como nomear suas peças, cores e
@@ -218,6 +232,8 @@ git push origin main v0.2.0
 | `overlay` | A página que o OBS carrega, seus efeitos e os designs incluídos. |
 | `branding` | Arquivos do logotipo e [guia de marca](branding/BRAND.md) (em espanhol). |
 | `docs` | As imagens deste README. |
+
+Os agentes que trabalham no código começam pelo [`AGENTS.md`](AGENTS.md) (em inglês).
 
 ## Créditos
 

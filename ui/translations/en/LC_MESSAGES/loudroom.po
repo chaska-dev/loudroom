@@ -61,6 +61,12 @@ msgstr "In use"
 msgid "Ver el código de {}"
 msgstr "See the code of {}"
 
+msgid "No se puede deshacer"
+msgstr "This cannot be undone"
+
+msgid "Eliminar {}"
+msgstr "Delete {}"
+
 msgid "Crear"
 msgstr "Create"
 
