@@ -63,20 +63,87 @@
   outline: 2px solid #ff5a36;
 }
 
-#editor .corner {
+#editor .handle {
+  position: absolute;
   display: none;
 }
 
-#editor.movable .selected .corner {
-  position: absolute;
-  right: -8px;
-  bottom: -8px;
+#editor.movable .selected .handle {
   display: block;
+}
+
+#editor .corner,
+#editor .edge::before {
   box-sizing: border-box;
   width: 16px;
   height: 16px;
   border: 2px solid #f4f4f5;
   border-radius: 3px;
   background: #ff5a36;
+}
+
+/* The whole edge can be dragged. Its middle shows it. */
+#editor .edge {
+  display: none;
+  place-items: center;
+}
+
+#editor.movable .selected .edge {
+  display: grid;
+}
+
+#editor .edge::before {
+  width: 12px;
+  height: 12px;
+  content: "";
+}
+
+#editor .left {
+  left: var(--left);
+}
+
+#editor .right {
+  right: var(--right);
+}
+
+#editor .top {
+  top: var(--top);
+}
+
+#editor .bottom {
+  bottom: var(--bottom);
+}
+
+#editor .edge.left,
+#editor .edge.right {
+  top: max(0px, var(--top));
+  bottom: max(0px, var(--bottom));
+  width: 16px;
+  cursor: ew-resize;
+}
+
+#editor .edge.top,
+#editor .edge.bottom {
+  right: max(0px, var(--right));
+  left: max(0px, var(--left));
+  height: 16px;
+  cursor: ns-resize;
+}
+
+#editor .corner {
   cursor: nwse-resize;
+}
+
+#editor .corner.right.top,
+#editor .corner.left.bottom {
+  cursor: nesw-resize;
+}
+
+/* Only the corners that are really there, so the rest of the box moves the person. */
+#editor.movable .selected.small .edge,
+#editor.movable .small.cut-left .corner.left,
+#editor.movable .small.cut-right .corner.right,
+#editor.movable .small.cut-top .corner.top,
+#editor.movable .small.cut-bottom .corner.bottom {
+  display: none;
 }

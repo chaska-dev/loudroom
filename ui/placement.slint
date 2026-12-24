@@ -56,7 +56,7 @@ export component PlacementDrawer inherits Drawer {
                 selected(index) => { root.set-free-layout(index == 1); }
             }
             Text {
-                text: root.free-layout ? @tr("Arrastra a cada persona en la vista previa. Con la esquina cambias su tamaño. Para colocar a quien no está, activa Gente de ejemplo.") : @tr("Se ordenan solas. Si no caben, siguen en otra línea.");
+                text: root.free-layout ? @tr("Arrastra a cada persona en la vista previa. Con las esquinas o los lados cambias su tamaño. Si sale por el borde, se corta. Para colocar a quien no está, activa Gente de ejemplo.") : @tr("Se ordenan solas. Si no caben, siguen en otra línea.");
                 color: Theme.muted;
                 wrap: word-wrap;
             }
@@ -153,13 +153,17 @@ export component PlacementDrawer inherits Drawer {
             ValueSlider {
                 label: @tr("Distancia al borde");
                 unit: " px";
-                minimum: 0;
+                minimum: -600;
                 maximum: 300;
                 step: 5;
                 value: root.settings.margin;
                 changed(value) => {
                     root.send(root.settings.horizontal, root.settings.vertical, root.settings.is-column, root.settings.reversed, root.settings.gap, value);
                 }
+            }
+            Label {
+                text: @tr("Con un valor negativo, el borde corta a las personas.");
+                wrap: word-wrap;
             }
         }
     }

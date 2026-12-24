@@ -77,7 +77,8 @@ Convert them first. A folder with several files must become a single one.
 ### Placement
 
 **In a row** has nine positions, horizontal or vertical, reversed order, spacing and distance to the
-edge. **Free** lets the user drag and resize each person in the preview. It is off while the scene has
+edge. A negative distance cuts everyone with the edge. **Free** lets the user drag and resize each
+person in the preview, also past the edge, for example to show a 3D character from the waist up. It is off while the scene has
 `data-people`, because then the scene places them.
 
 ### Scenes, Looks and Sets

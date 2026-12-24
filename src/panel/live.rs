@@ -55,6 +55,8 @@ pub enum Message {
     },
     Resize {
         id: String,
+        x: i32,
+        y: i32,
         size: u32,
     },
     /// Asks for sample people.
@@ -335,7 +337,19 @@ mod tests {
                 y: 20
             })
         );
-        assert_eq!(read(r#"{"type":"resize","id":"7","size":-1}"#), None);
+        assert_eq!(
+            read(r#"{"type":"resize","id":"7","x":-5,"y":20,"size":300}"#),
+            Some(Message::Resize {
+                id: "7".into(),
+                x: -5,
+                y: 20,
+                size: 300
+            })
+        );
+        assert_eq!(
+            read(r#"{"type":"resize","id":"7","x":0,"y":0,"size":-1}"#),
+            None
+        );
         assert_eq!(read(r#"{"type":"other"}"#), None);
     }
 }

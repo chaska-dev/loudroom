@@ -256,6 +256,9 @@ msgstr "Spacing"
 msgid "Distancia al borde"
 msgstr "Distance to the edge"
 
+msgid "Con un valor negativo, el borde corta a las personas."
+msgstr "With a negative value, the edge cuts people."
+
 msgid "De tu canal de voz a tu stream"
 msgstr "From your voice channel to your stream"
 
@@ -397,8 +400,8 @@ msgstr "Sample people"
 msgid "Abrir la vista previa"
 msgstr "Open the preview"
 
-msgid "Arrastra a cada persona en la vista previa. Con la esquina cambias su tamaño. Para colocar a quien no está, activa Gente de ejemplo."
-msgstr "Drag each person in the preview. The corner changes their size. To place someone who is away, turn on Sample people."
+msgid "Arrastra a cada persona en la vista previa. Con las esquinas o los lados cambias su tamaño. Si sale por el borde, se corta. Para colocar a quien no está, activa Gente de ejemplo."
+msgstr "Drag each person in the preview. The corners and edges change their size. Whoever goes past the edge is cut. To place someone who is away, turn on Sample people."
 
 msgid "Cuadros por segundo"
 msgstr "Frames per second"

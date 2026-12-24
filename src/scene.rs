@@ -55,6 +55,8 @@ pub enum Change {
     Hidden(bool),
     Place(Place),
     Size(u32),
+    /// Place and size at once, when a corner is dragged.
+    Box(Place, u32),
 }
 
 /// One change made to the badges from the panel.
@@ -281,7 +283,16 @@ impl Scene {
             Change::Mirror(mirror) => person.mirror = mirror,
             Change::Hidden(hidden) => person.hidden = hidden,
             Change::Place(place) => person.place = Some(keep_reachable(place, person.size, canvas)),
-            Change::Size(size) => person.size = config::clamp_size(size),
+            Change::Size(size) => {
+                person.size = config::clamp_size(size);
+                person.place = person
+                    .place
+                    .map(|place| keep_reachable(place, person.size, canvas));
+            }
+            Change::Box(place, size) => {
+                person.size = config::clamp_size(size);
+                person.place = Some(keep_reachable(place, person.size, canvas));
+            }
         }
         *person != before
     }
@@ -855,12 +866,14 @@ fn row_places(sizes: &[i32], row: Row, canvas: Canvas) -> Vec<Place> {
     } else {
         (width, height, row.horizontal, row.vertical)
     };
-    let margin = row.margin as i32;
-    let start_of = |align: Align, length: i32, available: i32| match align {
+    let start_of = |align: Align, length: i32, available: i32, margin: i32| match align {
         Align::Start => margin,
         Align::Center => (available - length) / 2,
         Align::End => available - margin - length,
     };
+
+    // A negative margin only cuts people against the edge where the line stands.
+    let main_margin = row.margin.max(0);
 
     let mut lines: Vec<(Vec<usize>, i32)> = Vec::new();
     let mut indexes: Vec<_> = (0..sizes.len()).collect();
@@ -870,7 +883,7 @@ fn row_places(sizes: &[i32], row: Row, canvas: Canvas) -> Vec<Place> {
     for index in indexes {
         match lines.last_mut() {
             Some((line, length))
-                if *length + row.gap + sizes[index] <= main_length - 2 * margin =>
+                if *length + row.gap + sizes[index] <= main_length - 2 * main_margin =>
             {
                 line.push(index);
                 *length += row.gap + sizes[index];
@@ -894,8 +907,8 @@ fn row_places(sizes: &[i32], row: Row, canvas: Canvas) -> Vec<Place> {
         } else {
             offset
         };
-        let line_start = start_of(cross_align, total, cross_length) + from_start;
-        let mut main = start_of(main_align, *length, main_length);
+        let line_start = start_of(cross_align, total, cross_length, row.margin) + from_start;
+        let mut main = start_of(main_align, *length, main_length, main_margin);
         for &index in line {
             let size = sizes[index];
             let cross = line_start
@@ -913,15 +926,22 @@ fn row_places(sizes: &[i32], row: Row, canvas: Canvas) -> Vec<Place> {
         }
         offset += thickness + row.gap;
     }
+    if row.margin < 0 {
+        for (place, &size) in places.iter_mut().zip(sizes) {
+            *place = keep_reachable(*place, size as u32, canvas);
+        }
+    }
     places
 }
 
-/// Keeps the center inside the canvas, so nobody gets lost outside.
+/// Keeps a part inside the canvas, so nobody gets lost outside. The rest can be cut by the edge.
+/// Must match `partInside` in overlay/editor.js.
 fn keep_reachable(place: Place, size: u32, canvas: Canvas) -> Place {
-    let half = size as i32 / 2;
+    let size = size as i32;
+    let inside = (size * 15 / 100).max(40.min(size / 2));
     Place {
-        x: place.x.clamp(-half, canvas.width as i32 - half),
-        y: place.y.clamp(-half, canvas.height as i32 - half),
+        x: place.x.clamp(inside - size, canvas.width as i32 - inside),
+        y: place.y.clamp(inside - size, canvas.height as i32 - inside),
     }
 }
 
@@ -1146,6 +1166,17 @@ mod tests {
             places(&[400, 400, 400], bottom),
             [(20, 180), (430, 180), (20, -230)]
         );
+        // A negative margin cuts everyone by the bottom, and nobody by the left.
+        let cut = Row {
+            margin: -150,
+            ..bottom
+        };
+        assert_eq!(places(&[400, 200], cut), [(0, 350), (410, 550)]);
+        let too_much = Row {
+            margin: -900,
+            ..bottom
+        };
+        assert_eq!(places(&[400, 200], too_much), [(0, 540), (410, 560)]);
     }
 
     #[test]
@@ -1184,13 +1215,24 @@ mod tests {
         let mut scene = scene_with(&[("1", "Ana")]);
         scene.set_layout(Layout::Free);
         scene.edit("1", Change::Place(Place { x: 9999, y: -9999 }));
-        assert_eq!(people(&scene)[0]["x"], 1820);
-        assert_eq!(people(&scene)[0]["y"], -100);
+        assert_eq!(people(&scene)[0]["x"], 1880);
+        assert_eq!(people(&scene)[0]["y"], -160);
         scene.set_canvas(Canvas {
             width: 1280,
             height: 720,
         });
-        assert_eq!(people(&scene)[0]["x"], 1180);
+        assert_eq!(people(&scene)[0]["x"], 1240);
+
+        // Big people can be cut more. Making them small again brings them back.
+        let place = Place { x: 100, y: 9999 };
+        scene.edit("1", Change::Box(place, 1000));
+        assert_eq!(people(&scene)[0]["size"], 1000);
+        assert_eq!(people(&scene)[0]["y"], 570);
+        let place = Place { x: -9999, y: 0 };
+        scene.edit("1", Change::Box(place, 1000));
+        assert_eq!(people(&scene)[0]["x"], -850);
+        scene.edit("1", Change::Size(100));
+        assert_eq!(people(&scene)[0]["x"], -60);
     }
 
     #[test]

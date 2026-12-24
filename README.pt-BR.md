@@ -124,7 +124,7 @@ Para recuperá-la, abra o Loudroom outra vez.
 - **Uma cor exata para cada pessoa**, com um seletor ou o código hexadecimal, salva para ser
   sempre a mesma.
 - **Fila automática:** nove posições, horizontal ou vertical, ordem invertida, espaçamento e
-  margem. Ou arraste cada pessoa para onde quiser.
+  margem. Ou arraste cada pessoa para onde quiser, também além da borda, para mostrar só meio corpo.
 - **Ícones para quem está mutado ou ensurdecido:** os incluídos, um símbolo ou sua imagem.
 - **Apague o que não usa mais:** as cenas, os visuais e os conjuntos que você criou ou importou têm
   um botão de lixeira.

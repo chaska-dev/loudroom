@@ -32,7 +32,7 @@ const ROW_GAP_RANGE: (i32, i32) = (-200, 400);
 /// Frames per second. The last one means the rate of the screen or of OBS.
 pub const FRAME_RATES: [u32; 3] = [24, 30, 60];
 const DEFAULT_FRAME_RATE: u32 = 30;
-const MAX_ROW_MARGIN: u32 = 600;
+const ROW_MARGIN_RANGE: (i32, i32) = (-1000, 600);
 /// Since version 1, people show their Discord avatar unless something else is chosen.
 const VERSION: u32 = 1;
 
@@ -97,8 +97,8 @@ pub struct Row {
     pub reversed: bool,
     /// Pixels between people. Negative values overlap them.
     pub gap: i32,
-    /// Pixels between the people and the edges of the canvas.
-    pub margin: u32,
+    /// Pixels between the people and the edges of the canvas. Negative values cut them.
+    pub margin: i32,
 }
 
 /// Side of the canvas, from left to right or from top to bottom.
@@ -263,7 +263,7 @@ impl Row {
     pub fn clamped(self) -> Self {
         Self {
             gap: self.gap.clamp(ROW_GAP_RANGE.0, ROW_GAP_RANGE.1),
-            margin: self.margin.min(MAX_ROW_MARGIN),
+            margin: self.margin.clamp(ROW_MARGIN_RANGE.0, ROW_MARGIN_RANGE.1),
             ..self
         }
     }

@@ -256,6 +256,9 @@ msgstr "Espaçamento"
 msgid "Distancia al borde"
 msgstr "Distância da borda"
 
+msgid "Con un valor negativo, el borde corta a las personas."
+msgstr "Com um valor negativo, a borda corta as pessoas."
+
 msgid "De tu canal de voz a tu stream"
 msgstr "Do seu canal de voz para a sua live"
 
@@ -397,8 +400,8 @@ msgstr "Pessoas de exemplo"
 msgid "Abrir la vista previa"
 msgstr "Abrir a prévia"
 
-msgid "Arrastra a cada persona en la vista previa. Con la esquina cambias su tamaño. Para colocar a quien no está, activa Gente de ejemplo."
-msgstr "Arraste cada pessoa na prévia. O canto muda o tamanho. Para posicionar quem não está, ative Pessoas de exemplo."
+msgid "Arrastra a cada persona en la vista previa. Con las esquinas o los lados cambias su tamaño. Si sale por el borde, se corta. Para colocar a quien no está, activa Gente de ejemplo."
+msgstr "Arraste cada pessoa na prévia. Os cantos e os lados mudam o tamanho. Quem passa da borda é cortado. Para posicionar quem não está, ative Pessoas de exemplo."
 
 msgid "Cuadros por segundo"
 msgstr "Quadros por segundo"

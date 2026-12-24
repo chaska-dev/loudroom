@@ -374,7 +374,9 @@ fn answer_live(window: &Panel, app: &Backend, live: &RefCell<LivePreview>, messa
         Message::Place { id, x, y } => {
             app.edit(&id.into(), Change::Place(Place { x, y }));
         }
-        Message::Resize { id, size } => app.edit(&id.into(), Change::Size(size)),
+        Message::Resize { id, x, y, size } => {
+            app.edit(&id.into(), Change::Box(Place { x, y }, size));
+        }
         Message::Samples => app.send(Command::SetSamples(true)),
     }
 }
@@ -963,7 +965,7 @@ fn to_row_item(row: Row) -> RowItem {
         is_column: row.is_column,
         reversed: row.reversed,
         gap: row.gap,
-        margin: row.margin as i32,
+        margin: row.margin,
     }
 }
 
@@ -975,7 +977,7 @@ fn to_row(item: &RowItem) -> Row {
         is_column: item.is_column,
         reversed: item.reversed,
         gap: item.gap,
-        margin: item.margin.max(0) as u32,
+        margin: item.margin,
     }
 }
 
