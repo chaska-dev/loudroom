@@ -16,8 +16,6 @@
 
 <p align="center">
   <a href="../../releases"><img src="docs/buttons/releases-es.svg" height="56" alt="Ir a Releases"></a>
-  &nbsp;
-  <a href="https://discord.gg/Vw9HrA229u"><img src="docs/buttons/discord.svg" height="56" alt="Únete al Discord"></a>
 </p>
 
 Loudroom es una app ligera y nativa para Windows que muestra en OBS a las personas de tu canal
@@ -154,8 +152,6 @@ Para mostrar tus diseños en el panel, la app les saca una captura con Edge, Chr
 abrir una ventana. Si no tienes ninguno, verás un icono.
 
 Los diseños corren aislados: no tienen acceso a internet ni a tus datos.
-
-¿Hiciste uno que te gusta? Compártelo en [Discord](https://discord.gg/Vw9HrA229u).
 
 ## Privacidad
 

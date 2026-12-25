@@ -16,8 +16,6 @@
 
 <p align="center">
   <a href="../../releases"><img src="docs/buttons/releases-en.svg" height="56" alt="Go to Releases"></a>
-  &nbsp;
-  <a href="https://discord.gg/Vw9HrA229u"><img src="docs/buttons/discord.svg" height="56" alt="Join the Discord"></a>
 </p>
 
 Loudroom is a lightweight, native Windows app that shows the people in your Discord voice
@@ -152,8 +150,6 @@ To show your designs in the panel, the app takes a picture of them with Edge, Ch
 without opening a window. Without any of them, you see an icon instead.
 
 Designs run isolated: they have no access to the internet or to your data.
-
-Made one you like? Share it on [Discord](https://discord.gg/Vw9HrA229u).
 
 ## Privacy
 
