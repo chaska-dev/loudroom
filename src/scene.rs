@@ -424,25 +424,31 @@ impl Scene {
         used
     }
 
-    /// Moves a person before the previous one or after the next one. Only those who are also in
-    /// the channel count, or also out of it, because the panel lists them apart.
-    pub fn move_person(&mut self, id: &str, forward: bool) {
-        let mut ids = self.config.ordered_ids();
-        let Some(index) = ids.iter().position(|other| other == id) else {
+    /// Moves a person some places back or forward, as far as the list goes. Only those who are
+    /// also in the channel count, or also out of it, because the panel lists them apart.
+    pub fn move_person(&mut self, id: &str, places: i32) {
+        let present = self.present.contains_key(id);
+        let mut listed = self.config.ordered_ids();
+        listed.retain(|other| self.present.contains_key(other) == present);
+        let Some(index) = listed.iter().position(|other| other == id) else {
             return;
         };
-        let present = self.present.contains_key(id);
-        let is_listed = |other: &String| self.present.contains_key(other) == present;
-        let target = if forward {
-            (index + 1..ids.len()).find(|other| is_listed(&ids[*other]))
-        } else {
-            (0..index).rfind(|other| is_listed(&ids[*other]))
+        let target = (index as i32)
+            .saturating_add(places)
+            .clamp(0, listed.len() as i32 - 1);
+        self.take_place(id, &listed[target as usize]);
+    }
+
+    /// Gives a person the place of another one, who moves aside.
+    pub fn take_place(&mut self, id: &str, other: &str) {
+        let mut ids = self.config.ordered_ids();
+        let position = |wanted: &str| ids.iter().position(|id| id == wanted);
+        let (Some(from), Some(to)) = (position(id), position(other)) else {
+            return;
         };
-        if let Some(target) = target {
-            let moved = ids.remove(index);
-            ids.insert(target, moved);
-            self.config.set_order(&ids);
-        }
+        let moved = ids.remove(from);
+        ids.insert(to, moved);
+        self.config.set_order(&ids);
     }
 
     /// Forgets a person with all their settings. People in the channel cannot be removed.
@@ -555,8 +561,8 @@ impl Scene {
         serde_json::to_string(&view).expect("the scene always serializes")
     }
 
-    /// The scene for the preview of the panel, completed with sample people. At every step
-    /// another one speaks. The overlay in OBS never shows them.
+    /// The scene completed with sample people. At every step another one speaks. They are never
+    /// saved.
     pub fn sample_json(&self, step: usize) -> String {
         let mut scene = self.clone();
         let mut samples: Vec<_> = self
@@ -1062,7 +1068,7 @@ mod tests {
     }
 
     #[test]
-    fn sample_people_complete_only_the_preview() {
+    fn sample_people_complete_the_scene_without_changing_it() {
         let mut scene = scene_with(&[("1", "Ana"), ("2", "Beto")]);
         scene.apply(&VoiceEvent::Left {
             user_id: "2".into(),
@@ -1118,8 +1124,8 @@ mod tests {
     fn row_is_centered_and_follows_the_order() {
         let mut scene = scene_with(&[("1", "Ana"), ("2", "Beto")]);
         scene.edit("2", Change::Size(100));
-        scene.move_person("1", true);
-        scene.move_person("1", true);
+        scene.move_person("1", 1);
+        scene.move_person("1", 1);
         assert_eq!(scene.panel_people()[0].id, "2");
         let place = |index: usize| {
             let person = &people(&scene)[index];
@@ -1135,12 +1141,26 @@ mod tests {
         scene.apply(&VoiceEvent::Left {
             user_id: "2".into(),
         });
-        scene.move_person("3", false);
+        scene.move_person("3", -1);
         assert_eq!(scene.config().ordered_ids(), ["3", "1", "2"]);
-        scene.move_person("3", false);
+        scene.move_person("3", -1);
         assert_eq!(scene.config().ordered_ids(), ["3", "1", "2"]);
-        scene.move_person("3", true);
+        scene.move_person("3", 1);
         assert_eq!(scene.config().ordered_ids(), ["1", "3", "2"]);
+        scene.move_person("1", 9);
+        assert_eq!(scene.config().ordered_ids(), ["3", "1", "2"]);
+    }
+
+    #[test]
+    fn a_person_takes_the_place_of_another() {
+        let mut scene = scene_with(&[("1", "Ana"), ("2", "Beto"), ("3", "Caro"), ("4", "Dani")]);
+        scene.take_place("4", "2");
+        assert_eq!(scene.config().ordered_ids(), ["1", "4", "2", "3"]);
+        scene.take_place("1", "2");
+        assert_eq!(scene.config().ordered_ids(), ["4", "2", "1", "3"]);
+        scene.take_place("1", "1");
+        scene.take_place("1", "missing");
+        assert_eq!(scene.config().ordered_ids(), ["4", "2", "1", "3"]);
     }
 
     #[test]

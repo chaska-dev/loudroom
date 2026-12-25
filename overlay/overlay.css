@@ -64,6 +64,12 @@ body {
   transition: top 300ms ease-out, left 300ms ease-out;
 }
 
+/* Under the pointer of the preview, and over everyone else. */
+#stage.row > .person.carried {
+  z-index: 9999;
+  transition: none;
+}
+
 .motion {
   position: relative;
   height: 100%;

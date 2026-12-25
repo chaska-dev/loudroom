@@ -257,7 +257,7 @@ export component PeopleDrawer inherits Drawer {
     callback set-flag(Flag, bool);
     callback pick-image(Moment);
     callback clear-image(Moment);
-    callback move(bool);
+    callback move(int);
     callback simulate();
 
     // Who is about to be removed.
@@ -579,13 +579,13 @@ export component PeopleDrawer inherits Drawer {
                     text: @tr("Mover antes");
                     icon: Icons.left;
                     compact: true;
-                    clicked => { root.move(false); }
+                    clicked => { root.move(-1); }
                 }
                 ActionButton {
                     text: @tr("Mover después");
                     icon: Icons.right;
                     compact: true;
-                    clicked => { root.move(true); }
+                    clicked => { root.move(1); }
                 }
             }
             ValueSlider {

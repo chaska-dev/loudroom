@@ -11,7 +11,7 @@ use std::{
 use axum::{
     Router,
     extract::{
-        Path, RawQuery, Request, State,
+        Path, Request, State,
         ws::{Message, WebSocket, WebSocketUpgrade},
     },
     http::{HeaderMap, HeaderValue, StatusCode, header},
@@ -143,7 +143,6 @@ static BUILD_MESSAGE: LazyLock<String> = LazyLock::new(|| {
 struct ServerState {
     port: u16,
     scene: watch::Receiver<String>,
-    preview: watch::Receiver<String>,
     images: ImageStore,
     designs: DesignStore,
 }
@@ -156,14 +155,12 @@ pub async fn bind(port: u16) -> io::Result<TcpListener> {
 pub async fn serve(
     listener: TcpListener,
     scene: watch::Receiver<String>,
-    preview: watch::Receiver<String>,
     images: ImageStore,
     designs: DesignStore,
 ) -> io::Result<()> {
     let state = ServerState {
         port: listener.local_addr()?.port(),
         scene,
-        preview,
         images,
         designs,
     };
@@ -286,21 +283,15 @@ async fn protect(State(state): State<ServerState>, request: Request, next: Next)
 /// CORS does not cover WebSockets, so other websites are rejected by `Origin`.
 async fn open_socket(
     State(state): State<ServerState>,
-    RawQuery(query): RawQuery,
     headers: HeaderMap,
     upgrade: WebSocketUpgrade,
 ) -> Response {
     if !has_local_value(&headers, header::ORIGIN, "http://", state.port) {
         return StatusCode::FORBIDDEN.into_response();
     }
-    let scene = if query.as_deref() == Some("preview") {
-        state.preview
-    } else {
-        state.scene
-    };
     upgrade
         .max_message_size(1024)
-        .on_upgrade(move |socket| push_scene(socket, scene))
+        .on_upgrade(move |socket| push_scene(socket, state.scene))
 }
 
 fn has_local_value(headers: &HeaderMap, name: header::HeaderName, prefix: &str, port: u16) -> bool {
@@ -354,7 +345,6 @@ mod tests {
         let missing = std::env::temp_dir().join("loudroom-missing");
         tokio::spawn(serve(
             listener,
-            receiver.clone(),
             receiver,
             ImageStore::new(&missing),
             DesignStore::new(&missing),

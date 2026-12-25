@@ -59,6 +59,11 @@ pub enum Message {
         y: i32,
         size: u32,
     },
+    /// In a row, someone was dropped on the place of another.
+    Order {
+        id: String,
+        other: String,
+    },
     /// Asks for sample people.
     Samples,
 }
@@ -349,6 +354,13 @@ mod tests {
         assert_eq!(
             read(r#"{"type":"resize","id":"7","x":0,"y":0,"size":-1}"#),
             None
+        );
+        assert_eq!(
+            read(r#"{"type":"order","id":"7","other":"8"}"#),
+            Some(Message::Order {
+                id: "7".into(),
+                other: "8".into()
+            })
         );
         assert_eq!(read(r#"{"type":"other"}"#), None);
     }

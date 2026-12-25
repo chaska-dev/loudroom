@@ -23,10 +23,11 @@ const HALF_HANDLE = 8;
 const SMALL_BOX = 56;
 
 /**
- * Returns `update(scene)`, `fit({ left, top, scale })`, the place of the scene in the page, and
+ * `redraw` draws the scene again while someone is dragged along the row. Returns
+ * `arrange(people)`, the people with that one under the pointer, `update(scene)`, `fit({ left, top, scale })`, the place of the scene in the page, and
  * `drawn()`, for when the first picture is complete.
  */
-export async function createEditor({ empty, samples }) {
+export async function createEditor({ empty, samples }, redraw) {
   await loadStylesheet();
   const layer = Object.assign(document.createElement('div'), { id: 'editor' });
   const message = Object.assign(document.createElement('div'), { className: 'message' });
@@ -42,6 +43,8 @@ export async function createEditor({ empty, samples }) {
   let panel = { selected: '', placedByDesign: false };
   /** What the pointer is changing. It wins over what the app says. */
   let drag;
+  /** Someone of the row who was pressed. They move freely, and take the place where they are dropped. */
+  let carried;
   let isDrawn = false;
 
   addEventListener('panel', ({ detail }) => {
@@ -55,6 +58,7 @@ export async function createEditor({ empty, samples }) {
   for (const type of ['pointerup', 'pointercancel']) {
     layer.addEventListener(type, () => {
       drag = undefined;
+      drop(type === 'pointerup');
     });
   }
   // The keyboard belongs to the panel.
@@ -71,6 +75,8 @@ export async function createEditor({ empty, samples }) {
     if (!scene) return;
     message.hidden = scene.people.length > 0;
     layer.classList.toggle('movable', scene.layout === 'free');
+    layer.classList.toggle('sortable', scene.layout === 'row');
+    layer.classList.toggle('carrying', carried?.moved === true);
     // Only the design knows where it puts people.
     const people = panel.placedByDesign
       ? []
@@ -81,6 +87,7 @@ export async function createEditor({ empty, samples }) {
       box.remove();
       boxes.delete(id);
       if (drag?.person.id === id) drag = undefined;
+      if (carried?.id === id) carried = undefined;
     }
     for (const person of people) {
       if (drag?.person.id === person.id) {
@@ -89,9 +96,11 @@ export async function createEditor({ empty, samples }) {
         drag.person = person;
       }
       const box = boxes.get(person.id) ?? createBox(person.id);
+      const { x, y } = carried?.moved && carried.id === person.id ? carried : person;
       box.classList.toggle('selected', person.id === panel.selected);
-      box.style.left = `${view.left + person.x * view.scale}px`;
-      box.style.top = `${view.top + person.y * view.scale}px`;
+      box.classList.toggle('target', carried?.moved === true && carried.target === person.id);
+      box.style.left = `${view.left + x * view.scale}px`;
+      box.style.top = `${view.top + y * view.scale}px`;
       box.style.width = box.style.height = `${person.size * view.scale}px`;
       box.style.zIndex = person.order;
       placeHandles(box, person);
@@ -121,9 +130,16 @@ export async function createEditor({ empty, samples }) {
     box.append(...handles);
     box.addEventListener('pointerdown', (event) => {
       if (event.button !== 0) return;
-      select(id);
       const person = scene.people.find((other) => other.id === id);
-      if (!person || scene.layout !== 'free') return;
+      if (person && scene.layout === 'row') {
+        // Selected when released, because that can open a drawer, which moves the stage.
+        layer.setPointerCapture(event.pointerId);
+        const { x, y } = person;
+        carried = { id, x, y, start: { x, y }, pointer: { x: event.clientX, y: event.clientY } };
+        return;
+      }
+      select(id);
+      if (!person) return;
       layer.setPointerCapture(event.pointerId);
       drag = {
         person,
@@ -137,7 +153,41 @@ export async function createEditor({ empty, samples }) {
     return box;
   }
 
+  function carry(event) {
+    const right = event.clientX - carried.pointer.x;
+    const down = event.clientY - carried.pointer.y;
+    // A small shake of the hand is still a click.
+    if (!carried.moved && Math.hypot(right, down) < 5) return;
+    carried.moved = true;
+    carried.x = carried.start.x + right / view.scale;
+    carried.y = carried.start.y + down / view.scale;
+    const x = (event.clientX - view.left) / view.scale;
+    const y = (event.clientY - view.top) / view.scale;
+    const distance = (person) =>
+      Math.hypot(person.x + person.size / 2 - x, person.y + person.size / 2 - y);
+    const people = scene.people.filter((person) => boxes.has(person.id));
+    carried.target = people.reduce((best, next) =>
+      distance(next) < distance(best) ? next : best,
+    ).id;
+    draw();
+    redraw(scene);
+  }
+
+  function drop(isWanted) {
+    if (!carried) return;
+    const { id, moved, target } = carried;
+    carried = undefined;
+    if (!moved) {
+      if (isWanted) select(id);
+      return;
+    }
+    if (isWanted && target !== id) post({ type: 'order', id, other: target });
+    draw();
+    redraw(scene);
+  }
+
   function move(event) {
+    if (carried) carry(event);
     if (!drag) return;
     const { person, start, pointer } = drag;
     const right = (event.clientX - pointer.x) / view.scale;
@@ -168,6 +218,11 @@ export async function createEditor({ empty, samples }) {
   }
 
   return {
+    arrange(people) {
+      if (!carried?.moved) return people;
+      const { id, x, y } = carried;
+      return people.map((person) => (person.id === id ? { ...person, x, y, carried: true } : person));
+    },
     update(next) {
       scene = next;
       draw();

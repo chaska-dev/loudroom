@@ -25,18 +25,23 @@ function handleMessage(message) {
 }
 
 function renderScene(state) {
-  const { canvas, frameRate, layout, frame, people } = state;
+  const { canvas, frameRate, layout, frame } = state;
   limitFrameRate(frameRate);
   scene.style.width = `${canvas.width}px`;
   scene.style.height = `${canvas.height}px`;
   stage.classList.toggle('row', layout === 'row');
   fitScene();
   frameHost.show(frame);
-  // With a scene or a look, the people live inside the frame.
-  frameHost.update({ frameRate, layout, people });
-  renderPeople(frame ? [] : people, placement);
+  drawPeople(state);
   editor?.update(state);
   if (editor && !frame) whenDrawn().then(editor.drawn);
+}
+
+function drawPeople({ frameRate, layout, frame, people }) {
+  const arranged = editor?.arrange(people) ?? people;
+  // With a scene or a look, the people live inside the frame.
+  frameHost.update({ frameRate, layout, people: arranged });
+  renderPeople(frame ? [] : arranged, placement);
 }
 
 /** Fits the scene in the viewport. The scale is 1 when OBS uses the same size. */
@@ -51,7 +56,7 @@ function fitScene() {
 }
 
 function connect() {
-  const socket = new WebSocket(`ws://${location.host}/ws${isPreview ? '?preview' : ''}`);
+  const socket = new WebSocket(`ws://${location.host}/ws`);
   socket.addEventListener('message', (event) => handleMessage(JSON.parse(event.data)));
   socket.addEventListener('close', () => {
     // Without the app there is no way to know who is still present.
@@ -63,5 +68,5 @@ function connect() {
 
 addEventListener('resize', fitScene);
 await loadEffects();
-if (isPreview) editor = await (await import('./editor.js')).createEditor(texts);
+if (isPreview) editor = await (await import('./editor.js')).createEditor(texts, drawPeople);
 connect();

@@ -377,6 +377,7 @@ fn answer_live(window: &Panel, app: &Backend, live: &RefCell<LivePreview>, messa
         Message::Resize { id, x, y, size } => {
             app.edit(&id.into(), Change::Box(Place { x, y }, size));
         }
+        Message::Order { id, other } => app.send(Command::TakePlace { id, other }),
         Message::Samples => app.send(Command::SetSamples(true)),
     }
 }
@@ -1170,10 +1171,7 @@ fn connect_callbacks(window: &Panel, host: &Rc<PanelHost>) {
 
     let run = with.clone();
     window.on_set_live(move |live| {
-        run(&|_, app| {
-            app.send(Command::SetPreview(live));
-            app.send(Command::SetSamples(false));
-        });
+        run(&|_, app| app.send(Command::SetPreview(live)));
     });
 
     let run = with.clone();
@@ -1198,11 +1196,11 @@ fn connect_callbacks(window: &Panel, host: &Rc<PanelHost>) {
     });
 
     let run = with.clone();
-    window.on_move(move |id, forward| {
+    window.on_move(move |id, places| {
         run(&|_, app| {
             app.send(Command::MovePerson {
                 id: id.to_string(),
-                forward,
+                places,
             });
         });
     });

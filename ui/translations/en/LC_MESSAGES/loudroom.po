@@ -55,9 +55,6 @@ msgstr "Press a corner to move the icons."
 msgid "Tamaño"
 msgstr "Size"
 
-msgid "En uso"
-msgstr "In use"
-
 msgid "Ver el código de {}"
 msgstr "See the code of {}"
 
@@ -229,8 +226,8 @@ msgstr "In a row"
 msgid "Libre"
 msgstr "Free"
 
-msgid "Se ordenan solas. Si no caben, siguen en otra línea."
-msgstr "They line up on their own. If they do not fit, they go on in another line."
+msgid "Se alinean solas. Para cambiar su orden, arrástralas en la lista o en la vista previa."
+msgstr "They line up on their own. To change their order, drag them in the list or in the preview."
 
 msgid "Orden"
 msgstr "Order"

@@ -40,9 +40,15 @@ pub enum Command {
         id: String,
         change: Change,
     },
+    /// Some places back or forward.
     MovePerson {
         id: String,
-        forward: bool,
+        places: i32,
+    },
+    /// They were dropped on another person.
+    TakePlace {
+        id: String,
+        other: String,
     },
     /// Only for people who are not in the channel.
     RemovePerson(String),
@@ -55,7 +61,7 @@ pub enum Command {
     SetFrameRate(u32),
     /// Whether the panel shows the overlay.
     SetPreview(bool),
-    /// Sample people, only in the preview.
+    /// Sample people, in the preview and in OBS. They are never saved.
     SetSamples(bool),
     SelectDesign(DesignKind, Option<String>),
     SaveDesign {
@@ -177,7 +183,6 @@ pub struct Core {
     camera: Arc<Mutex<()>>,
     commands: mpsc::UnboundedSender<Command>,
     scene_output: watch::Sender<String>,
-    preview_output: watch::Sender<String>,
     panel_output: watch::Sender<PanelState>,
 }
 
@@ -242,7 +247,6 @@ impl Core {
             camera: Arc::default(),
             commands,
             scene_output: watch::channel(scene.to_json()).0,
-            preview_output: watch::channel(scene.to_json()).0,
             panel_output: watch::channel(panel).0,
             scene,
         }
@@ -250,11 +254,6 @@ impl Core {
 
     pub fn scene_updates(&self) -> watch::Receiver<String> {
         self.scene_output.subscribe()
-    }
-
-    /// The same scene, with the sample people of the panel.
-    pub fn preview_updates(&self) -> watch::Receiver<String> {
-        self.preview_output.subscribe()
     }
 
     pub fn panel_updates(&self) -> watch::Receiver<PanelState> {
@@ -291,8 +290,12 @@ impl Core {
     fn handle(&mut self, command: Command) {
         match command {
             Command::Edit { id, change } => self.edit(&id, change),
-            Command::MovePerson { id, forward } => {
-                self.scene.move_person(&id, forward);
+            Command::MovePerson { id, places } => {
+                self.scene.move_person(&id, places);
+                self.schedule_save();
+            }
+            Command::TakePlace { id, other } => {
+                self.scene.take_place(&id, &other);
                 self.schedule_save();
             }
             Command::RemovePerson(id) => self.remove_person(&id),
@@ -659,12 +662,10 @@ impl Core {
 
     /// Notifies the overlay and the panel only when something visible changed.
     fn publish(&self) {
-        let scene = self.scene.to_json();
-        let preview = self
+        let scene = self
             .sample_step
-            .map_or_else(|| scene.clone(), |step| self.scene.sample_json(step));
+            .map_or_else(|| self.scene.to_json(), |step| self.scene.sample_json(step));
         send_if_different(&self.scene_output, scene);
-        send_if_different(&self.preview_output, preview);
         let state = PanelState {
             status: self.status.render(),
             notice: self.notice.clone(),

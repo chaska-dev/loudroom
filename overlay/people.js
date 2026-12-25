@@ -116,6 +116,8 @@ function updatePerson(element, person) {
   element.style.setProperty('--color', personColor(person));
   element.classList.toggle('has-talk', person.talk !== null);
   element.classList.toggle('mirrored', person.mirror);
+  // Only in the preview, while someone is dragged along the row.
+  element.classList.toggle('carried', person.carried === true);
   for (const state of STATES) element.classList.toggle(state, person[state]);
 
   const { root } = element;

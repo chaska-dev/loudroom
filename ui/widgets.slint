@@ -127,6 +127,8 @@ export component ActionButton {
 export component StepButton {
     in property <string> label;
     in property <image> icon;
+    in property <brush> fill: transparent;
+    in property <color> ink: Theme.text;
     callback clicked();
 
     width: 26px;
@@ -147,12 +149,12 @@ export component StepButton {
         border-radius: Theme.radius - 2px;
         border-width: focus.has-focus ? 2px : 0px;
         border-color: Theme.accent-line;
-        background: touch.has-hover ? Theme.line : transparent;
+        background: touch.has-hover ? Theme.line : root.fill;
         Image {
             width: 14px;
             height: 14px;
             source: root.icon;
-            colorize: Theme.text;
+            colorize: touch.has-hover ? Theme.text : root.ink;
         }
     }
     touch := TouchArea {

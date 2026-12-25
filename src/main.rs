@@ -148,7 +148,6 @@ fn run(options: Options) -> AppResult<()> {
     runtime.spawn(server::serve(
         listener,
         core.scene_updates(),
-        core.preview_updates(),
         images.clone(),
         designs.clone(),
     ));

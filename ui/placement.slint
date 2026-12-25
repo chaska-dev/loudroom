@@ -6,42 +6,179 @@ import { DesignItem, PersonItem, RowItem } from "person.slint";
 import { ActionButton, Choice, Heading, Label, Segments, StepButton, Toggle, ValueSlider } from "widgets.slint";
 import { Drawer, DrawerColumn, DrawerMessage } from "drawer.slint";
 
-// Someone of the channel, with the buttons that change their turn in the row.
+// The picture and the name of someone in the list.
+component OrderFace inherits HorizontalLayout {
+    in property <PersonItem> person;
+    Image {
+        width: 28px;
+        height: 28px;
+        source: root.person.image;
+        image-fit: contain;
+        opacity: root.person.hidden ? 0.25 : 1;
+    }
+    Text {
+        text: " " + root.person.name;
+        color: root.person.hidden ? Theme.muted : Theme.text;
+        min-width: 0px;
+        horizontal-stretch: 1;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+// Someone of the channel. They can be dragged, and also have buttons, for the keyboard.
 component OrderRow {
     in property <PersonItem> person;
-    callback move(bool);
+    callback move(int);
+    // How far down the row the pointer is.
+    callback grabbed(length);
+    callback dragged(length);
+    callback dropped();
+    callback cancelled();
+
+    property <bool> dragging;
 
     // Who is not in the channel leaves no gap.
     height: root.person.present ? 34px : 0px;
     visible: root.person.present;
+
+    touch := TouchArea {
+        mouse-cursor: root.dragging ? grabbing : grab;
+        moved => {
+            // A small shake of the hand is not a drag.
+            if (!root.dragging && abs(self.mouse-y - self.pressed-y) > 4px) {
+                root.dragging = true;
+                root.grabbed(self.pressed-y);
+            }
+            if (root.dragging) {
+                root.dragged(self.mouse-y);
+            }
+        }
+        pointer-event(event) => {
+            if (root.dragging && event.kind == PointerEventKind.up) {
+                root.dragging = false;
+                root.dropped();
+            }
+            if (root.dragging && event.kind == PointerEventKind.cancel) {
+                root.dragging = false;
+                root.cancelled();
+            }
+        }
+    }
+    Rectangle {
+        border-radius: Theme.radius;
+        background: touch.has-hover && !root.dragging ? Theme.picture-fill : transparent;
+    }
     if root.person.present: HorizontalLayout {
         padding-top: 3px;
         padding-bottom: 3px;
-        Image {
-            width: 28px;
-            height: 28px;
-            source: root.person.image;
-            image-fit: contain;
-            opacity: root.person.hidden ? 0.25 : 1;
-        }
-        Text {
-            text: " " + root.person.name;
-            color: root.person.hidden ? Theme.muted : Theme.text;
-            min-width: 0px;
+        opacity: root.dragging ? 0.3 : 1;
+        OrderFace {
             horizontal-stretch: 1;
-            vertical-alignment: center;
-            overflow: elide;
+            person: root.person;
         }
         StepButton {
             label: root.person.name + ": " + @tr("Mover antes");
             icon: Icons.up;
-            clicked => { root.move(false); }
+            clicked => { root.move(-1); }
         }
         StepButton {
             label: root.person.name + ": " + @tr("Mover después");
             icon: Icons.down;
-            clicked => { root.move(true); }
+            clicked => { root.move(1); }
         }
+    }
+}
+
+// The people of the channel, in the order of the row.
+component OrderList {
+    in property <[PersonItem]> people;
+    callback move(string, int);
+
+    property <length> row-height: 34px;
+    property <bool> dragging;
+    property <PersonItem> held;
+    // Where their row is, where in it the pointer took them, and where it is on the list now.
+    property <length> origin;
+    property <length> grip;
+    property <length> pointer;
+    property <length> held-y: clamp(root.pointer - scroll.content-y - root.grip, 0px, max(0px, list.preferred-height - root.row-height));
+    property <int> places: round((root.held-y - root.origin) / root.row-height);
+
+    // The rows are made again when someone comes or goes, which ends any drag.
+    property <int> count: root.people.length;
+    changed count => { root.dragging = false; }
+
+    // Near an edge, the list follows the pointer.
+    Timer {
+        interval: 30ms;
+        running: root.dragging;
+        triggered => {
+            if (root.pointer < 24px) {
+                scroll.content-y = min(0px, scroll.content-y + 6px);
+            } else if (root.pointer > scroll.height - 24px) {
+                scroll.content-y = max(min(0px, scroll.height - list.preferred-height), scroll.content-y - 6px);
+            }
+        }
+    }
+
+    scroll := ScrollView {
+        content-width: self.visible-width;
+        content-height: list.preferred-height;
+        list := VerticalLayout {
+            width: scroll.visible-width;
+            height: self.preferred-height;
+            y: 0;
+            alignment: start;
+            padding-right: 12px;
+            for person in root.people: OrderRow {
+                person: person;
+                move(places) => { root.move(person.id, places); }
+                grabbed(y) => {
+                    root.held = person;
+                    root.origin = self.y;
+                    root.grip = y;
+                    root.pointer = self.y + y + scroll.content-y;
+                    root.dragging = true;
+                }
+                dragged(y) => { root.pointer = self.y + y + scroll.content-y; }
+                dropped => {
+                    if (root.dragging && root.places != 0) {
+                        root.move(root.held.id, root.places);
+                    }
+                    root.dragging = false;
+                }
+                cancelled => { root.dragging = false; }
+            }
+        }
+        // Where they will go.
+        if root.dragging && root.places != 0: Rectangle {
+            x: 0;
+            y: root.origin + (root.places + (root.places > 0 ? 1 : 0)) * root.row-height - 1px;
+            width: list.width - 12px;
+            height: 2px;
+            background: Theme.accent;
+        }
+        if root.dragging: Rectangle {
+            x: 0;
+            y: root.held-y;
+            width: list.width - 12px;
+            height: root.row-height;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.accent-line;
+            background: Theme.raised;
+            OrderFace {
+                padding: 3px;
+                person: root.held;
+            }
+        }
+    }
+    if list.preferred-height == 0px: Label {
+        y: 0;
+        width: parent.width;
+        text: @tr("No hay nadie en el canal.");
+        wrap: word-wrap;
     }
 }
 
@@ -54,7 +191,7 @@ export component PlacementDrawer inherits Drawer {
     // Without the preview there is nowhere to drag people.
     in property <bool> preview;
     callback changed(RowItem);
-    callback move(string, bool);
+    callback move(string, int);
     callback open-preview();
     callback set-free-layout(bool);
     callback remove-scene();
@@ -99,7 +236,7 @@ export component PlacementDrawer inherits Drawer {
                 selected(index) => { root.set-free-layout(index == 1); }
             }
             Text {
-                text: root.free-layout ? @tr("Arrastra a cada persona en la vista previa. Con las esquinas o los lados cambias su tamaño. Si sale por el borde, se corta. Para colocar a quien no está, activa Gente de ejemplo.") : @tr("Se ordenan solas. Si no caben, siguen en otra línea.");
+                text: root.free-layout ? @tr("Arrastra a cada persona en la vista previa. Con las esquinas o los lados cambias su tamaño. Si sale por el borde, se corta. Para colocar a quien no está, activa Gente de ejemplo.") : @tr("Se alinean solas. Para cambiar su orden, arrástralas en la lista o en la vista previa.");
                 color: Theme.muted;
                 wrap: word-wrap;
             }
@@ -160,21 +297,10 @@ export component PlacementDrawer inherits Drawer {
 
         if !root.free-layout: DrawerColumn {
             Heading { text: @tr("Orden"); }
-            if list.preferred-height == 0px: Label {
-                text: @tr("No hay nadie en el canal.");
-                wrap: word-wrap;
-            }
-            ScrollView {
+            OrderList {
                 height: 212px;
-                content-width: self.visible-width;
-                list := VerticalLayout {
-                    alignment: start;
-                    padding-right: 12px;
-                    for person in root.people: OrderRow {
-                        person: person;
-                        move(forward) => { root.move(person.id, forward); }
-                    }
-                }
+                people: root.people;
+                move(id, places) => { root.move(id, places); }
             }
         }
 

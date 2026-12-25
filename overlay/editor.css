@@ -55,12 +55,27 @@
   cursor: move;
 }
 
+#editor.sortable .box {
+  cursor: grab;
+}
+
+#editor.carrying,
+#editor.carrying .box {
+  cursor: grabbing;
+}
+
 #editor .box:hover {
   outline: 1px solid #a5a5ab;
 }
 
 #editor .box.selected {
   outline: 2px solid #ff5a36;
+}
+
+/* Whoever is carried goes here when dropped. */
+#editor .box.target {
+  outline: 2px dashed #ff5a36;
+  background: rgb(255 90 54 / 18%);
 }
 
 #editor .handle {
