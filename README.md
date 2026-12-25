@@ -120,8 +120,8 @@ Open Loudroom again to bring it back.
   its colors, parts and animations.
 - **An exact color for each person**, with a picker or its hexadecimal code, saved so it is
   always the same.
-- **Automatic row**: nine positions, horizontal or vertical, reversed order, spacing and
-  margin. Or drag each person wherever you want, also past the edge, to show only their upper body.
+- **Automatic row**: nine positions, the order you choose, horizontal or vertical, spacing
+  and margin. Or drag each person wherever you want, also past the edge, to show only their upper body.
 - **Icons for muted and deafened people**: the ones included, a symbol or your own image.
 - **Delete what you no longer use**: scenes, looks and sets you made or imported have a trash button.
 - **Real preview**: what you see in the panel is the overlay itself. Drag people to move or

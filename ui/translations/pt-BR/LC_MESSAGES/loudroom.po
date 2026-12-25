@@ -232,6 +232,12 @@ msgstr "Livre"
 msgid "Se ordenan solas. Si no caben, siguen en otra línea."
 msgstr "Elas se organizam sozinhas. Se não couberem, continuam em outra linha."
 
+msgid "Orden"
+msgstr "Ordem"
+
+msgid "No hay nadie en el canal."
+msgstr "Não há ninguém no canal."
+
 msgid "Dirección"
 msgstr "Direção"
 
@@ -244,8 +250,8 @@ msgstr "Vertical"
 msgid "Invertir el orden"
 msgstr "Inverter a ordem"
 
-msgid "El orden y el tamaño de cada persona se cambian en Personas."
-msgstr "A ordem e o tamanho de cada pessoa são alterados em Pessoas."
+msgid "El tamaño de cada persona se cambia en Personas."
+msgstr "O tamanho de cada pessoa é alterado em Pessoas."
 
 msgid "Espacio"
 msgstr "Espaço"

@@ -6,6 +6,10 @@ export component Drawer inherits Rectangle {
     vertical-stretch: 1;
     background: Theme.surface;
     clip: true;
+    // A click on an empty place ends what was being typed.
+    FocusScope {
+        focus-on-tab-navigation: false;
+    }
     @children
     Rectangle {
         y: 0;

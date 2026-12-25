@@ -300,6 +300,10 @@ export component SettingsPage {
                         Field {
                             label: @tr("Ancho y alto de la escena");
                             HorizontalLayout {
+                                // Same limits as `CANVAS_RANGE` in src/config.rs.
+                                pure function limited(text: string) -> string {
+                                    text.is-float() ? round(clamp(text.to-float(), 320, 7680)) : text
+                                }
                                 spacing: 8px;
                                 alignment: start;
                                 width-input := TextField {
@@ -314,7 +318,11 @@ export component SettingsPage {
                                 }
                                 ActionButton {
                                     text: @tr("Aplicar");
-                                    clicked => { root.set-scene-size(width-input.text, height-input.text); }
+                                    clicked => {
+                                        width-input.text = parent.limited(width-input.text);
+                                        height-input.text = parent.limited(height-input.text);
+                                        root.set-scene-size(width-input.text, height-input.text);
+                                    }
                                 }
                             }
                         }

@@ -515,6 +515,7 @@ export component Panel inherits Window {
                 simulate => { root.simulate(root.current.id); }
             }
             if root.page == Page.placement: PlacementDrawer {
+                people: root.people;
                 settings: root.row-settings;
                 free-layout: root.free-layout;
                 placed-by-scene: root.placed-by-scene;
@@ -522,6 +523,7 @@ export component Panel inherits Window {
                 preview: root.live;
                 open-preview => { root.switch-live(true); }
                 changed(row) => { root.set-row(row); }
+                move(id, forward) => { root.move(id, forward); }
                 set-free-layout(free) => { root.set-free-layout(free); }
                 remove-scene => {
                     if (root.set-active) {

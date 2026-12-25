@@ -232,6 +232,12 @@ msgstr "Free"
 msgid "Se ordenan solas. Si no caben, siguen en otra línea."
 msgstr "They line up on their own. If they do not fit, they go on in another line."
 
+msgid "Orden"
+msgstr "Order"
+
+msgid "No hay nadie en el canal."
+msgstr "There is nobody in the channel."
+
 msgid "Dirección"
 msgstr "Direction"
 
@@ -244,8 +250,8 @@ msgstr "Vertical"
 msgid "Invertir el orden"
 msgstr "Reverse the order"
 
-msgid "El orden y el tamaño de cada persona se cambian en Personas."
-msgstr "The order and size of each person are changed in People."
+msgid "El tamaño de cada persona se cambia en Personas."
+msgstr "The size of each person is changed in People."
 
 msgid "Espacio"
 msgstr "Space"

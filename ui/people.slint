@@ -4,7 +4,7 @@ import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
 import { DesignItem, Flag, Moment, OptionItem, OptionKind, PersonItem } from "person.slint";
 import { ColorPicker, Swatch } from "color.slint";
-import { ActionButton, Choice, Heading, Label, Segments, Toggle, ValueSlider } from "widgets.slint";
+import { ActionButton, Choice, Heading, Label, Segments, StepButton, Toggle, ValueSlider } from "widgets.slint";
 import { Drawer, DrawerColumn, DrawerMessage } from "drawer.slint";
 
 component PersonRow {
@@ -185,46 +185,6 @@ component StateTile inherits Choice {
                 source: Icons.close;
                 colorize: Theme.text;
             }
-        }
-    }
-}
-
-component StepButton {
-    in property <string> label;
-    in property <image> icon;
-    callback clicked();
-
-    width: 26px;
-    height: 28px;
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-action-default => { root.clicked(); }
-    focus := FocusScope {
-        key-pressed(event) => {
-            if (event.text == " " || event.text == Key.Return) {
-                root.clicked();
-                return accept;
-            }
-            return reject;
-        }
-    }
-    Rectangle {
-        border-radius: Theme.radius - 2px;
-        border-width: focus.has-focus ? 2px : 0px;
-        border-color: Theme.accent-line;
-        background: touch.has-hover ? Theme.line : transparent;
-        Image {
-            width: 14px;
-            height: 14px;
-            source: root.icon;
-            colorize: Theme.text;
-        }
-    }
-    touch := TouchArea {
-        mouse-cursor: pointer;
-        clicked => {
-            focus.focus();
-            root.clicked();
         }
     }
 }
@@ -534,6 +494,7 @@ export component PeopleDrawer inherits Drawer {
                         }
                         if option.kind == OptionKind.range: ValueSlider {
                             label: option.name;
+                            subject: root.person-key;
                             minimum: option.minimum;
                             maximum: option.maximum;
                             step: option.step;
@@ -629,6 +590,7 @@ export component PeopleDrawer inherits Drawer {
             }
             ValueSlider {
                 label: @tr("Tamaño");
+                subject: root.person.id;
                 unit: " px";
                 minimum: 40;
                 maximum: 2000;

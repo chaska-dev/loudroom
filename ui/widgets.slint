@@ -123,6 +123,47 @@ export component ActionButton {
     }
 }
 
+// A small arrow that goes one step back or forward.
+export component StepButton {
+    in property <string> label;
+    in property <image> icon;
+    callback clicked();
+
+    width: 26px;
+    height: 28px;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    Rectangle {
+        border-radius: Theme.radius - 2px;
+        border-width: focus.has-focus ? 2px : 0px;
+        border-color: Theme.accent-line;
+        background: touch.has-hover ? Theme.line : transparent;
+        Image {
+            width: 14px;
+            height: 14px;
+            source: root.icon;
+            colorize: Theme.text;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            focus.focus();
+            root.clicked();
+        }
+    }
+}
+
 // Base of everything that is picked from a group: people, designs and looks.
 export component Choice {
     in property <string> label;
@@ -236,8 +277,11 @@ export component Toggle {
     }
 }
 
+// Its number can also be typed. What is out of range becomes the nearest limit.
 export component ValueSlider {
     in property <string> label;
+    // What the value belongs to. When it changes, what was being typed is discarded.
+    in property <string> subject;
     in property <string> unit;
     in property <int> minimum;
     in property <int> maximum;
@@ -248,8 +292,27 @@ export component ValueSlider {
 
     property <float> ratio: clamp((root.value - root.minimum) / (root.maximum - root.minimum), 0, 1);
 
+    property <bool> typing;
+    changed subject => { root.typing = false; }
+
     function set(value: float) {
         root.changed(round(clamp(value, root.minimum, root.maximum)));
+    }
+
+    function start-typing() {
+        input.text = root.value;
+        root.typing = true;
+        input.focus();
+        input.select-all();
+    }
+
+    function finish-typing() {
+        if (root.typing) {
+            root.typing = false;
+            if (input.text.is-float()) {
+                root.set(input.text.to-float());
+            }
+        }
     }
 
     min-height: 46px;
@@ -272,6 +335,10 @@ export component ValueSlider {
                 root.set(root.value - root.step);
                 return accept;
             }
+            if (event.text == Key.Return) {
+                root.start-typing();
+                return accept;
+            }
             return reject;
         }
     }
@@ -284,9 +351,54 @@ export component ValueSlider {
                 color: Theme.text;
                 horizontal-stretch: 1;
             }
-            Text {
-                text: root.value + root.unit;
-                color: Theme.muted;
+            Rectangle {
+                width: max(shown.preferred-width + 8px, root.typing ? 52px : 0px);
+                border-radius: 4px;
+                border-width: root.typing ? 1px : 0px;
+                border-color: Theme.accent-line;
+                background: root.typing ? Theme.background : number-touch.has-hover ? Theme.line : transparent;
+                accessible-role: button;
+                accessible-label: root.label + ": " + shown.text;
+                accessible-action-default => { root.start-typing(); }
+                shown := Text {
+                    visible: !root.typing;
+                    width: parent.width - 8px;
+                    text: root.value + root.unit;
+                    color: number-touch.has-hover ? Theme.text : Theme.muted;
+                    horizontal-alignment: right;
+                }
+                number-touch := TouchArea {
+                    enabled: !root.typing;
+                    mouse-cursor: text;
+                    clicked => { root.start-typing(); }
+                }
+                input := TextInput {
+                    visible: root.typing;
+                    width: parent.width - 8px;
+                    color: Theme.text;
+                    selection-background-color: Theme.accent;
+                    selection-foreground-color: Theme.on-accent;
+                    horizontal-alignment: right;
+                    single-line: true;
+                    accessible-label: root.label;
+                    accepted => {
+                        root.finish-typing();
+                        focus.focus();
+                    }
+                    key-pressed(event) => {
+                        if (event.text == Key.Escape) {
+                            root.typing = false;
+                            focus.focus();
+                            return accept;
+                        }
+                        return reject;
+                    }
+                    changed has-focus => {
+                        if (!self.has-focus) {
+                            root.finish-typing();
+                        }
+                    }
+                }
             }
         }
 
@@ -313,6 +425,8 @@ export component ValueSlider {
                 mouse-cursor: pointer;
                 pointer-event(event) => {
                     if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                        // Before the drag, which must win over what was typed.
+                        root.finish-typing();
                         focus.focus();
                         self.drag();
                     }

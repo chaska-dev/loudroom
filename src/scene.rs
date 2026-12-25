@@ -424,19 +424,23 @@ impl Scene {
         used
     }
 
-    /// Swaps a person with the previous or next one.
+    /// Moves a person before the previous one or after the next one. Only those who are also in
+    /// the channel count, or also out of it, because the panel lists them apart.
     pub fn move_person(&mut self, id: &str, forward: bool) {
         let mut ids = self.config.ordered_ids();
         let Some(index) = ids.iter().position(|other| other == id) else {
             return;
         };
+        let present = self.present.contains_key(id);
+        let is_listed = |other: &String| self.present.contains_key(other) == present;
         let target = if forward {
-            index + 1
+            (index + 1..ids.len()).find(|other| is_listed(&ids[*other]))
         } else {
-            index.wrapping_sub(1)
+            (0..index).rfind(|other| is_listed(&ids[*other]))
         };
-        if target < ids.len() {
-            ids.swap(index, target);
+        if let Some(target) = target {
+            let moved = ids.remove(index);
+            ids.insert(target, moved);
             self.config.set_order(&ids);
         }
     }
@@ -1123,6 +1127,20 @@ mod tests {
         };
         assert_eq!(place(1), (810.into(), 964.into()));
         assert_eq!(place(0), (910.into(), 864.into()));
+    }
+
+    #[test]
+    fn moving_skips_people_out_of_the_channel() {
+        let mut scene = scene_with(&[("1", "Ana"), ("2", "Beto"), ("3", "Caro")]);
+        scene.apply(&VoiceEvent::Left {
+            user_id: "2".into(),
+        });
+        scene.move_person("3", false);
+        assert_eq!(scene.config().ordered_ids(), ["3", "1", "2"]);
+        scene.move_person("3", false);
+        assert_eq!(scene.config().ordered_ids(), ["3", "1", "2"]);
+        scene.move_person("3", true);
+        assert_eq!(scene.config().ordered_ids(), ["1", "3", "2"]);
     }
 
     #[test]

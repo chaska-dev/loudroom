@@ -1,10 +1,52 @@
 // Drawer with the place of everyone on the screen.
 import { Theme } from "theme.slint";
-import { DesignItem, RowItem } from "person.slint";
-import { ActionButton, Choice, Heading, Label, Segments, Toggle, ValueSlider } from "widgets.slint";
+import { ScrollView } from "std-widgets.slint";
+import { Icons } from "icons.slint";
+import { DesignItem, PersonItem, RowItem } from "person.slint";
+import { ActionButton, Choice, Heading, Label, Segments, StepButton, Toggle, ValueSlider } from "widgets.slint";
 import { Drawer, DrawerColumn, DrawerMessage } from "drawer.slint";
 
+// Someone of the channel, with the buttons that change their turn in the row.
+component OrderRow {
+    in property <PersonItem> person;
+    callback move(bool);
+
+    // Who is not in the channel leaves no gap.
+    height: root.person.present ? 34px : 0px;
+    visible: root.person.present;
+    if root.person.present: HorizontalLayout {
+        padding-top: 3px;
+        padding-bottom: 3px;
+        Image {
+            width: 28px;
+            height: 28px;
+            source: root.person.image;
+            image-fit: contain;
+            opacity: root.person.hidden ? 0.25 : 1;
+        }
+        Text {
+            text: " " + root.person.name;
+            color: root.person.hidden ? Theme.muted : Theme.text;
+            min-width: 0px;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        StepButton {
+            label: root.person.name + ": " + @tr("Mover antes");
+            icon: Icons.up;
+            clicked => { root.move(false); }
+        }
+        StepButton {
+            label: root.person.name + ": " + @tr("Mover después");
+            icon: Icons.down;
+            clicked => { root.move(true); }
+        }
+    }
+}
+
 export component PlacementDrawer inherits Drawer {
+    in property <[PersonItem]> people;
     in property <RowItem> settings;
     in property <bool> free-layout;
     in property <bool> placed-by-scene;
@@ -12,6 +54,7 @@ export component PlacementDrawer inherits Drawer {
     // Without the preview there is nowhere to drag people.
     in property <bool> preview;
     callback changed(RowItem);
+    callback move(string, bool);
     callback open-preview();
     callback set-free-layout(bool);
     callback remove-scene();
@@ -116,6 +159,26 @@ export component PlacementDrawer inherits Drawer {
         }
 
         if !root.free-layout: DrawerColumn {
+            Heading { text: @tr("Orden"); }
+            if list.preferred-height == 0px: Label {
+                text: @tr("No hay nadie en el canal.");
+                wrap: word-wrap;
+            }
+            ScrollView {
+                height: 212px;
+                content-width: self.visible-width;
+                list := VerticalLayout {
+                    alignment: start;
+                    padding-right: 12px;
+                    for person in root.people: OrderRow {
+                        person: person;
+                        move(forward) => { root.move(person.id, forward); }
+                    }
+                }
+            }
+        }
+
+        if !root.free-layout: DrawerColumn {
             Heading { text: @tr("Dirección"); }
             Segments {
                 options: [@tr("Horizontal"), @tr("Vertical")];
@@ -132,7 +195,7 @@ export component PlacementDrawer inherits Drawer {
                 }
             }
             Label {
-                text: @tr("El orden y el tamaño de cada persona se cambian en Personas.");
+                text: @tr("El tamaño de cada persona se cambia en Personas.");
                 wrap: word-wrap;
             }
         }
