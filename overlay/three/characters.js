@@ -145,6 +145,9 @@ function createCharacter(canvas, look) {
       return build();
     },
     update(time, delta) {
+      // CSS only moves a flat picture, so a scene asks for the real turn with `--turn`.
+      const turn = parseFloat(getComputedStyle(canvas).getPropertyValue('--turn')) || 0;
+      holder.rotation.y = (turn * Math.PI) / 180;
       const goal = person.speaking ? 1 : 0;
       voice += Math.max(-delta / VOICE_TIME, Math.min(delta / VOICE_TIME, goal - voice));
       if (!actor?.update) return;

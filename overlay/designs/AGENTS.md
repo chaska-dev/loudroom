@@ -190,6 +190,9 @@ Mark where people go with `data-people`:
 - The app animates the `transform` and `width` of each person. To move people, animate the
   container, or use the separate `translate` and `rotate` properties on
   `.person > .motion`.
+- People are flat pictures, also the 3D ones, so `rotateY()` turns them like a card. To see the
+  back of a 3D person, animate `--turn` on `.person`, an angle such as `360deg`. In 2D it does
+  nothing.
 
 React to people with CSS. Each one is a `.person`, with the classes `.speaking`, `.muted`
 and `.deafened` while that is true (deafened people are usually muted too):

@@ -24,6 +24,13 @@ body {
   inset: 0;
 }
 
+/* Turns a 3D person around. Registered as an angle, so scenes can animate it. */
+@property --turn {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+
 /* Default for scene containers. `:where` lets any rule of the scene win. */
 :where([data-people]) {
   display: flex;
